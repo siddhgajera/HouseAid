@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Provider Login | HouseAid</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        heading: ['Space Grotesk', 'sans-serif'],
+                        sans: ['Manrope', 'sans-serif']
+                    },
+                    colors: {
+                        pro: {
+                            50: '#effbf5',
+                            100: '#d7f6e5',
+                            200: '#b0ebcd',
+                            300: '#7fdcae',
+                            400: '#4bc78c',
+                            500: '#28ab71',
+                            600: '#1d8b5c',
+                            700: '#1a704c',
+                            800: '#17593f',
+                            900: '#144a35'
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        :root {
+            --panel: rgba(255, 255, 255, 0.84);
+            --stroke: #c8ddcf;
+        }
+
+        body {
+            background: radial-gradient(circle at 12% 14%, #edfff5 0%, rgba(237, 255, 245, 0) 44%),
+                radial-gradient(circle at 88% 5%, #ecf9ff 0%, rgba(236, 249, 255, 0) 34%),
+                #f5faf7;
+        }
+
+        .glass {
+            background: var(--panel);
+            border: 1px solid rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(12px);
+        }
+
+        .floating-orb {
+            position: absolute;
+            border-radius: 9999px;
+            filter: blur(48px);
+            opacity: 0.45;
+            animation: drift 9s ease-in-out infinite;
+        }
+
+        .floating-orb.one {
+            width: 240px;
+            height: 240px;
+            top: -80px;
+            right: -20px;
+            background: #65d7a7;
+        }
+
+        .floating-orb.two {
+            width: 200px;
+            height: 200px;
+            bottom: -70px;
+            left: -10px;
+            background: #86baf8;
+            animation-delay: 1.6s;
+        }
+
+        .hidden-tab {
+            display: none;
+        }
+
+        .hidden-tab.active {
+            display: block;
+            animation: tabFade 320ms ease;
+        }
+
+        .interactive {
+            transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+        }
+
+        .interactive:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 14px 24px rgba(28, 74, 50, 0.12);
+        }
+
+        .tab-indicator {
+            transition: transform 280ms ease;
+        }
+
+        @keyframes drift {
+            0%,
+            100% {
+                transform: translate3d(0, 0, 0) scale(1);
+            }
+
+            50% {
+                transform: translate3d(0, -14px, 0) scale(1.05);
+            }
+        }
+
+        @keyframes tabFade {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .floating-orb,
+            .hidden-tab.active,
+            .interactive,
+            .tab-indicator {
+                animation: none !important;
+                transition: none !important;
+                transform: none !important;
+            }
+        }
+    </style>
+</head>
+
+<body class="font-sans text-slate-800 min-h-screen">
+    <div class="min-h-screen grid lg:grid-cols-2 p-4 sm:p-6 lg:p-8 gap-6 lg:gap-8">
+        <section class="hidden lg:flex relative overflow-hidden rounded-3xl bg-gradient-to-br from-pro-700 to-pro-900 text-white p-10 xl:p-14">
+            <div class="floating-orb one"></div>
+            <div class="floating-orb two"></div>
+            <div class="relative z-10 flex flex-col justify-between w-full">
+                <a href="{% url 'home' %}" class="inline-flex items-center gap-3">
+                    <span class="w-12 h-12 rounded-2xl bg-white/15 border border-white/25 grid place-items-center"><i class="fas fa-briefcase"></i></span>
+                    <div>
+                        <p class="font-heading text-2xl font-bold">HouseAid</p>
+                        <p class="text-pro-100 text-sm">Provider Portal</p>
+                    </div>
+                </a>
+
+                <div>
+                    <h1 class="font-heading text-4xl xl:text-5xl font-bold leading-tight">Scale Your Service Business With Better Leads.</h1>
+                    <p class="mt-5 text-pro-100 text-lg max-w-lg">Accept bookings, manage jobs, and build trust with verified customer ratings from a single dashboard.</p>
+                    <div class="mt-10 space-y-4">
+                        <div class="rounded-2xl bg-white/10 border border-white/15 p-4 flex items-center gap-3">
+                            <span class="w-10 h-10 rounded-xl bg-white/15 grid place-items-center"><i class="fas fa-chart-line"></i></span>
+                            <p>Grow bookings and earnings with targeted visibility.</p>
+                        </div>
+                        <div class="rounded-2xl bg-white/10 border border-white/15 p-4 flex items-center gap-3">
+                            <span class="w-10 h-10 rounded-xl bg-white/15 grid place-items-center"><i class="fas fa-shield-halved"></i></span>
+                            <p>Secure payouts and profile verification support.</p>
+                        </div>
+                        <div class="rounded-2xl bg-white/10 border border-white/15 p-4 flex items-center gap-3">
+                            <span class="w-10 h-10 rounded-xl bg-white/15 grid place-items-center"><i class="fas fa-star"></i></span>
+                            <p>Build reputation through customer feedback.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="flex items-center justify-center">
+            <div class="w-full max-w-2xl glass rounded-3xl p-6 sm:p-8 lg:p-10 shadow-xl shadow-emerald-200/40 border border-white/60">
+                <div class="flex items-center justify-between mb-6 lg:hidden">
+                    <a href="{% url 'home' %}" class="inline-flex items-center gap-2">
+                        <span class="w-10 h-10 rounded-xl bg-pro-600 text-white grid place-items-center"><i class="fas fa-briefcase"></i></span>
+                        <span class="font-heading text-xl font-bold">HouseAid</span>
+                    </a>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2 text-xs mb-6">
+                    <a href="{% url 'users:login' %}" class="text-center rounded-lg px-3 py-2 bg-slate-100 text-slate-700 hover:bg-slate-200">Login User</a>
+                    <a href="{% url 'provider:login' %}" class="text-center rounded-lg px-3 py-2 bg-pro-600 text-white font-semibold">Login Provider</a>
+                </div>
+
+                <div class="relative p-1 bg-slate-100 rounded-xl mb-7">
+                    <div id="tabIndicator" class="tab-indicator absolute top-1 left-1 h-[calc(100%-8px)] w-[calc(50%-4px)] rounded-lg bg-white shadow"></div>
+                    <div class="relative grid grid-cols-2">
+                        <button type="button" id="login-tab" onclick="switchTab('login')" class="py-2.5 font-semibold">Login</button>
+                        <button type="button" id="register-tab" onclick="switchTab('register')" class="py-2.5 font-semibold text-slate-500">Register</button>
+                    </div>
+                </div>
+
+                {% if messages %}
+                    {% for message in messages %}
+                    <div class="mb-4 rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+
+                <div id="login-tab-content" class="hidden-tab active">
+                    <h2 class="font-heading text-3xl font-bold">Provider Login</h2>
+                    <p class="text-slate-500 mt-1 mb-6">Sign in to manage your service dashboard.</p>
+                    <form method="POST" action="{% url 'provider:login' %}" class="space-y-4">
+                        {% csrf_token %}
+                        <div>
+                            <label class="block text-sm font-semibold mb-1.5">Email or Username</label>
+                            <input type="text" name="login_id" required placeholder="you@example.com or username" class="interactive w-full rounded-xl border border-[var(--stroke)] bg-white px-4 py-3.5 outline-none focus:border-pro-500 focus:ring-4 focus:ring-pro-100">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-1.5">Password</label>
+                            <input type="password" name="password" required placeholder="Enter password" class="interactive w-full rounded-xl border border-[var(--stroke)] bg-white px-4 py-3.5 outline-none focus:border-pro-500 focus:ring-4 focus:ring-pro-100">
+                        </div>
+                        <button type="submit" class="interactive w-full rounded-xl bg-gradient-to-r from-pro-600 to-pro-700 text-white font-semibold py-3.5">Login</button>
+                        <div class="flex items-center justify-between text-sm pt-1">
+                            <a href="{% url 'home' %}" class="text-slate-500 hover:text-pro-700">Back to home</a>
+                            <a href="{% url 'provider:password_reset' %}" class="text-pro-700 hover:text-pro-800 font-semibold">Forgot password?</a>
+                        </div>
+                    </form>
+                </div>
+
+                <div id="register-tab-content" class="hidden-tab">
+                    <h2 class="font-heading text-3xl font-bold">Register As Provider</h2>
+                    <p class="text-slate-500 mt-1 mb-6">Create your provider profile and start receiving bookings.</p>
+
+                    <form method="POST" action="{% url 'provider:register' %}" class="grid sm:grid-cols-2 gap-4">
+                        {% csrf_token %}
+                        <div class="sm:col-span-2">
+                            <label class="block text-sm font-semibold mb-1.5">Full Name</label>
+                            <input type="text" name="full_name" required placeholder="John Doe" class="interactive w-full rounded-xl border border-[var(--stroke)] bg-white px-4 py-3 outline-none focus:border-pro-500 focus:ring-4 focus:ring-pro-100">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-1.5">Email</label>
+                            <input type="email" name="email" required placeholder="you@example.com" class="interactive w-full rounded-xl border border-[var(--stroke)] bg-white px-4 py-3 outline-none focus:border-pro-500 focus:ring-4 focus:ring-pro-100">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-1.5">Phone</label>
+                            <input type="tel" name="phone" required placeholder="9876543210" class="interactive w-full rounded-xl border border-[var(--stroke)] bg-white px-4 py-3 outline-none focus:border-pro-500 focus:ring-4 focus:ring-pro-100">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-1.5">Provider Type</label>
+                            <select name="provider_type" id="providerType" class="interactive w-full rounded-xl border border-[var(--stroke)] bg-white px-4 py-3 outline-none focus:border-pro-500 focus:ring-4 focus:ring-pro-100">
+                                <option value="individual">Individual</option>
+                                <option value="agency">Agency/Company</option>
+                            </select>
+                        </div>
+                        <div id="business-name-field" style="display:none;">
+                            <label class="block text-sm font-semibold mb-1.5">Business Name</label>
+                            <input type="text" name="business_name" placeholder="Your business name" class="interactive w-full rounded-xl border border-[var(--stroke)] bg-white px-4 py-3 outline-none focus:border-pro-500 focus:ring-4 focus:ring-pro-100">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-1.5">City</label>
+                            <input type="text" name="city" required placeholder="Your city" class="interactive w-full rounded-xl border border-[var(--stroke)] bg-white px-4 py-3 outline-none focus:border-pro-500 focus:ring-4 focus:ring-pro-100">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-sm font-semibold mb-1.5">Address</label>
+                            <textarea name="address" required rows="2" placeholder="Complete address" class="interactive w-full rounded-xl border border-[var(--stroke)] bg-white px-4 py-3 outline-none focus:border-pro-500 focus:ring-4 focus:ring-pro-100"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-1.5">Password</label>
+                            <input type="password" name="password" required placeholder="Create password" class="interactive w-full rounded-xl border border-[var(--stroke)] bg-white px-4 py-3 outline-none focus:border-pro-500 focus:ring-4 focus:ring-pro-100">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-1.5">Confirm Password</label>
+                            <input type="password" name="confirm_password" required placeholder="Confirm password" class="interactive w-full rounded-xl border border-[var(--stroke)] bg-white px-4 py-3 outline-none focus:border-pro-500 focus:ring-4 focus:ring-pro-100">
+                        </div>
+                        <label class="sm:col-span-2 flex items-start gap-2 text-sm text-slate-600">
+                            <input type="checkbox" id="terms" required class="mt-1 rounded border-slate-300 text-pro-600 focus:ring-pro-500">
+                            <span>I agree to the <a href="#" class="text-pro-700 font-semibold">Terms</a> and <a href="#" class="text-pro-700 font-semibold">Privacy Policy</a>.</span>
+                        </label>
+                        <button type="submit" class="sm:col-span-2 interactive rounded-xl bg-gradient-to-r from-pro-600 to-pro-700 text-white font-semibold py-3.5">Create Provider Account</button>
+                        <div class="sm:col-span-2 flex justify-start text-sm pt-1">
+                            <a href="{% url 'home' %}" class="text-slate-500 hover:text-pro-700">Back to home</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        function switchTab(tab) {
+            const loginContent = document.getElementById('login-tab-content');
+            const registerContent = document.getElementById('register-tab-content');
+            const loginTab = document.getElementById('login-tab');
+            const registerTab = document.getElementById('register-tab');
+            const indicator = document.getElementById('tabIndicator');
+
+            if (tab === 'login') {
+                loginContent.classList.add('active');
+                registerContent.classList.remove('active');
+                loginTab.classList.remove('text-slate-500');
+                registerTab.classList.add('text-slate-500');
+                indicator.style.transform = 'translateX(0)';
+            } else {
+                registerContent.classList.add('active');
+                loginContent.classList.remove('active');
+                registerTab.classList.remove('text-slate-500');
+                loginTab.classList.add('text-slate-500');
+                indicator.style.transform = 'translateX(100%)';
+            }
+        }
+
+        const providerType = document.getElementById('providerType');
+        const businessField = document.getElementById('business-name-field');
+        providerType?.addEventListener('change', function () {
+            businessField.style.display = this.value === 'agency' ? 'block' : 'none';
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if ('{{ tab }}' === 'register') {
+                switchTab('register');
+            } else {
+                switchTab('login');
+            }
+        });
+    </script>
+</body>
+
+</html>

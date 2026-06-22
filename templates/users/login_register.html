@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Login | HouseAid</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        heading: ['Space Grotesk', 'sans-serif'],
+                        sans: ['Manrope', 'sans-serif']
+                    },
+                    colors: {
+                        user: {
+                            50: '#eef4ff',
+                            100: '#d9e7ff',
+                            200: '#b9d1ff',
+                            300: '#8bb2ff',
+                            400: '#5d90fb',
+                            500: '#3f72ef',
+                            600: '#3158d0',
+                            700: '#2a46aa',
+                            800: '#263c87',
+                            900: '#24356d'
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        :root {
+            --panel: rgba(255, 255, 255, 0.82);
+            --stroke: #cbd6ef;
+        }
+
+        body {
+            background: radial-gradient(circle at 10% 12%, #edf3ff 0%, rgba(237, 243, 255, 0) 42%),
+                radial-gradient(circle at 90% 5%, #e9fff8 0%, rgba(233, 255, 248, 0) 34%),
+                #f7f9fd;
+        }
+
+        .glass {
+            background: var(--panel);
+            border: 1px solid rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(12px);
+        }
+
+        .auth-shell {
+            animation: riseIn 600ms ease;
+        }
+
+        .floating-orb {
+            position: absolute;
+            border-radius: 9999px;
+            filter: blur(44px);
+            opacity: 0.45;
+            animation: drift 8s ease-in-out infinite;
+        }
+
+        .floating-orb.one {
+            width: 240px;
+            height: 240px;
+            top: -70px;
+            right: -10px;
+            background: #7f9bff;
+        }
+
+        .floating-orb.two {
+            width: 190px;
+            height: 190px;
+            bottom: -50px;
+            left: -30px;
+            background: #67dfbb;
+            animation-delay: 1.3s;
+        }
+
+        .tab-indicator {
+            transition: transform 280ms ease;
+        }
+
+        .interactive {
+            transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+        }
+
+        .interactive:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 14px 24px rgba(43, 72, 131, 0.12);
+        }
+
+        .hidden-tab {
+            display: none;
+        }
+
+        .hidden-tab.active {
+            display: block;
+            animation: tabFade 320ms ease;
+        }
+
+        @keyframes drift {
+            0%,
+            100% {
+                transform: translate3d(0, 0, 0) scale(1);
+            }
+
+            50% {
+                transform: translate3d(0, -16px, 0) scale(1.05);
+            }
+        }
+
+        @keyframes tabFade {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes riseIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .auth-shell,
+            .floating-orb,
+            .interactive,
+            .hidden-tab.active {
+                animation: none !important;
+                transition: none !important;
+                transform: none !important;
+            }
+        }
+    </style>
+</head>
+
+<body class="font-sans text-slate-800 min-h-screen">
+    <div class="min-h-screen grid lg:grid-cols-2 p-4 sm:p-6 lg:p-8 gap-6 lg:gap-8">
+        <section class="hidden lg:flex relative overflow-hidden rounded-3xl bg-gradient-to-br from-user-700 to-user-900 text-white p-10 xl:p-14">
+            <div class="floating-orb one"></div>
+            <div class="floating-orb two"></div>
+            <div class="relative z-10 flex flex-col justify-between w-full">
+                <div>
+                    <a href="{% url 'home' %}" class="inline-flex items-center gap-3">
+                        <span class="w-12 h-12 rounded-2xl bg-white/15 grid place-items-center border border-white/25"><i class="fas fa-house"></i></span>
+                        <div>
+                            <p class="font-heading text-2xl font-bold">HouseAid</p>
+                            <p class="text-user-100 text-sm">Customer Portal</p>
+                        </div>
+                    </a>
+                </div>
+
+                <div>
+                    <h1 class="font-heading text-4xl xl:text-5xl leading-tight font-bold">Welcome Back To A Smarter Home Service Experience.</h1>
+                    <p class="mt-5 text-user-100 text-lg max-w-lg">Book verified experts, track service in real time, and manage every home need from one secure dashboard.</p>
+                    <div class="mt-10 grid sm:grid-cols-3 gap-4">
+                        <div class="rounded-2xl bg-white/10 p-4 border border-white/15">
+                            <p class="font-heading text-2xl font-bold">10K+</p>
+                            <p class="text-sm text-user-100">Homes Served</p>
+                        </div>
+                        <div class="rounded-2xl bg-white/10 p-4 border border-white/15">
+                            <p class="font-heading text-2xl font-bold">500+</p>
+                            <p class="text-sm text-user-100">Verified Pros</p>
+                        </div>
+                        <div class="rounded-2xl bg-white/10 p-4 border border-white/15">
+                            <p class="font-heading text-2xl font-bold">4.9</p>
+                            <p class="text-sm text-user-100">Avg. Rating</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="auth-shell flex items-center justify-center">
+            <div class="w-full max-w-2xl glass rounded-3xl p-6 sm:p-8 lg:p-10 shadow-xl shadow-slate-300/40 border border-white/60">
+                <div class="flex items-center justify-between mb-6 lg:hidden">
+                    <a href="{% url 'home' %}" class="inline-flex items-center gap-2">
+                        <span class="w-10 h-10 rounded-xl bg-user-600 text-white grid place-items-center"><i class="fas fa-house"></i></span>
+                        <span class="font-heading text-xl font-bold">HouseAid</span>
+                    </a>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2 text-xs mb-6">
+                    <a href="{% url 'users:login' %}" class="text-center rounded-lg px-3 py-2 bg-user-600 text-white font-semibold">Login User</a>
+                    <a href="{% url 'provider:login' %}" class="text-center rounded-lg px-3 py-2 bg-slate-100 text-slate-700 hover:bg-slate-200">Login Provider</a>
+                </div>
+
+                <div class="relative p-1 bg-slate-100 rounded-xl mb-7">
+                    <div id="tabIndicator" class="tab-indicator absolute top-1 left-1 h-[calc(100%-8px)] w-[calc(50%-4px)] rounded-lg bg-white shadow"></div>
+                    <div class="relative grid grid-cols-2">
+                        <button type="button" id="loginTab" onclick="switchTab('login')" class="py-2.5 font-semibold">Login</button>
+                        <button type="button" id="registerTab" onclick="switchTab('register')" class="py-2.5 font-semibold text-slate-500">Register</button>
+                    </div>
+                </div>
+
+                {% if messages %}
+                    {% for message in messages %}
+                    <div class="mb-4 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-800">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+
+                <div id="loginForm" class="hidden-tab active">
+                    <h2 class="font-heading text-3xl font-bold">Sign In</h2>
+                    <p class="text-slate-500 mt-1 mb-6">Access your bookings and account.</p>
+
+                    <form class="space-y-4" method="POST" action="{% url 'users:login' %}">
+                        {% csrf_token %}
+                        <div>
+                            <label class="block text-sm font-semibold mb-1.5">Email or Username</label>
+                            <div class="relative">
+                                <i class="fas fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                                <input name="email" type="text" required placeholder="you@example.com or username" class="interactive w-full rounded-xl border border-[var(--stroke)] bg-white px-11 py-3.5 outline-none focus:border-user-500 focus:ring-4 focus:ring-user-100">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-1.5">Password</label>
+                            <div class="relative">
+                                <i class="fas fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                                <input id="loginPassword" name="password" type="password" required placeholder="Enter password" class="interactive w-full rounded-xl border border-[var(--stroke)] bg-white px-11 py-3.5 pr-12 outline-none focus:border-user-500 focus:ring-4 focus:ring-user-100">
+                                <button type="button" onclick="togglePassword('loginPassword')" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"><i class="fas fa-eye"></i></button>
+                            </div>
+                        </div>
+                        <button type="submit" class="interactive w-full rounded-xl bg-gradient-to-r from-user-600 to-user-700 text-white font-semibold py-3.5">Login</button>
+                        <div class="flex items-center justify-between text-sm pt-1">
+                            <a href="{% url 'home' %}" class="text-slate-500 hover:text-user-700">Back to home</a>
+                            <a href="{% url 'users:password_reset' %}" class="text-user-700 hover:text-user-800 font-semibold">Forgot password?</a>
+                        </div>
+                    </form>
+
+                </div>
+
+                <div id="registerForm" class="hidden-tab">
+                    <h2 class="font-heading text-3xl font-bold">Create Account</h2>
+                    <p class="text-slate-500 mt-1 mb-6">Get started in less than a minute.</p>
+
+                    <form class="space-y-4" method="POST" action="{% url 'users:register' %}">
+                        {% csrf_token %}
+                        <div>
+                            <label class="block text-sm font-semibold mb-1.5">Full Name</label>
+                            <input name="full_name" type="text" required placeholder="John Doe" class="interactive w-full rounded-xl border border-[var(--stroke)] bg-white px-4 py-3.5 outline-none focus:border-user-500 focus:ring-4 focus:ring-user-100">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-1.5">Email</label>
+                            <input name="email" type="email" required placeholder="you@example.com" class="interactive w-full rounded-xl border border-[var(--stroke)] bg-white px-4 py-3.5 outline-none focus:border-user-500 focus:ring-4 focus:ring-user-100">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-1.5">Phone</label>
+                            <input name="phone" type="tel" required placeholder="9876543210" class="interactive w-full rounded-xl border border-[var(--stroke)] bg-white px-4 py-3.5 outline-none focus:border-user-500 focus:ring-4 focus:ring-user-100">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-1.5">Password</label>
+                            <div class="relative">
+                                <input id="registerPassword" name="password" type="password" required onkeyup="checkPasswordStrength(this.value)" placeholder="Create a strong password" class="interactive w-full rounded-xl border border-[var(--stroke)] bg-white px-4 py-3.5 pr-12 outline-none focus:border-user-500 focus:ring-4 focus:ring-user-100">
+                                <button type="button" onclick="togglePassword('registerPassword')" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"><i class="fas fa-eye"></i></button>
+                            </div>
+                            <div class="mt-2 flex gap-1.5">
+                                <div id="strength1" class="h-1 flex-1 rounded bg-slate-200"></div>
+                                <div id="strength2" class="h-1 flex-1 rounded bg-slate-200"></div>
+                                <div id="strength3" class="h-1 flex-1 rounded bg-slate-200"></div>
+                                <div id="strength4" class="h-1 flex-1 rounded bg-slate-200"></div>
+                            </div>
+                            <p id="strengthText" class="text-xs text-slate-400 mt-1">Use 8+ characters with letters, numbers, and symbols.</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-1.5">Confirm Password</label>
+                            <div class="relative">
+                                <input id="confirmRegisterPassword" name="confirm_password" type="password" required placeholder="Re-enter your password" class="interactive w-full rounded-xl border border-[var(--stroke)] bg-white px-4 py-3.5 pr-12 outline-none focus:border-user-500 focus:ring-4 focus:ring-user-100">
+                                <button type="button" onclick="togglePassword('confirmRegisterPassword')" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"><i class="fas fa-eye"></i></button>
+                            </div>
+                        </div>
+                        <button type="submit" class="interactive w-full rounded-xl bg-gradient-to-r from-user-600 to-user-700 text-white font-semibold py-3.5">Register</button>
+                        <div class="flex justify-start text-sm pt-1">
+                            <a href="{% url 'home' %}" class="text-slate-500 hover:text-user-700">Back to home</a>
+                        </div>
+                    </form>
+
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        function switchTab(tab) {
+            const loginForm = document.getElementById('loginForm');
+            const registerForm = document.getElementById('registerForm');
+            const loginTab = document.getElementById('loginTab');
+            const registerTab = document.getElementById('registerTab');
+            const indicator = document.getElementById('tabIndicator');
+
+            if (tab === 'login') {
+                loginForm.classList.add('active');
+                registerForm.classList.remove('active');
+                loginTab.classList.remove('text-slate-500');
+                registerTab.classList.add('text-slate-500');
+                indicator.style.transform = 'translateX(0)';
+            } else {
+                registerForm.classList.add('active');
+                loginForm.classList.remove('active');
+                registerTab.classList.remove('text-slate-500');
+                loginTab.classList.add('text-slate-500');
+                indicator.style.transform = 'translateX(100%)';
+            }
+        }
+
+        function togglePassword(id) {
+            const input = document.getElementById(id);
+            const icon = input.parentElement.querySelector('button i');
+            const show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            icon.classList.toggle('fa-eye', !show);
+            icon.classList.toggle('fa-eye-slash', show);
+        }
+
+        function checkPasswordStrength(password) {
+            const bars = [
+                document.getElementById('strength1'),
+                document.getElementById('strength2'),
+                document.getElementById('strength3'),
+                document.getElementById('strength4')
+            ];
+            const text = document.getElementById('strengthText');
+            bars.forEach((bar) => bar.className = 'h-1 flex-1 rounded bg-slate-200');
+
+            let score = 0;
+            if (password.length >= 8) score++;
+            if (/[a-z]/.test(password) && /[A-Z]/.test(password)) score++;
+            if (/\d/.test(password)) score++;
+            if (/[^a-zA-Z0-9]/.test(password)) score++;
+
+            const colors = ['bg-red-500', 'bg-amber-500', 'bg-yellow-500', 'bg-emerald-500'];
+            const labels = ['Weak password', 'Fair password', 'Good password', 'Strong password'];
+            for (let i = 0; i < score; i++) bars[i].classList.add(colors[score - 1]);
+
+            if (score > 0) {
+                text.textContent = labels[score - 1];
+                text.className = 'text-xs mt-1 ' + (score < 2 ? 'text-red-600' : score < 3 ? 'text-amber-600' : 'text-emerald-600');
+            } else {
+                text.textContent = 'Use 8+ characters with letters, numbers, and symbols.';
+                text.className = 'text-xs text-slate-400 mt-1';
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if ('{{ tab }}' === 'register') {
+                switchTab('register');
+            } else {
+                switchTab('login');
+            }
+        });
+    </script>
+</body>
+
+</html>

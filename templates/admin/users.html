@@ -1,0 +1,180 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Management | HouseAid Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { 'sans': ['Inter', 'sans-serif'] },
+                    colors: {
+                        'royal': {
+                            50: '#eff6ff', 100: '#dbeafe', 200: '#bfdbfe', 300: '#93c5fd',
+                            400: '#60a5fa', 500: '#3b82f6', 600: '#2563eb', 700: '#1d4ed8',
+                            800: '#1e40af', 900: '#1e3a8a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+
+<body class="bg-[#f8fafc] font-sans antialiased min-h-screen lg:flex">
+    <!-- Sidebar (Same as Dashboard) -->
+    <aside class="w-72 bg-white border-r border-gray-100 h-screen sticky top-0 hidden lg:flex flex-col shadow-sm">
+        <div class="p-8">
+            <div class="flex items-center gap-3 mb-10">
+                <div class="w-10 h-10 bg-royal-600 rounded-xl flex items-center justify-center text-white">
+                    <i class="fas fa-hammer text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-gray-900 tracking-tight">HouseAid</h1>
+                    <p class="text-[10px] uppercase font-black text-royal-600 tracking-widest">Admin Console</p>
+                </div>
+            </div>
+            <nav class="space-y-1">
+                <a href="{% url 'admin_dashboard:dashboard' %}"
+                    class="flex items-center gap-3 px-4 py-3 text-gray-500 hover:bg-gray-50 rounded-xl transition-all">
+                    <i class="fas fa-chart-line w-5"></i> Dashboard
+                </a>
+                <a href="{% url 'admin_dashboard:user_management' %}"
+                    class="flex items-center gap-3 px-4 py-3 bg-royal-50 text-royal-700 font-bold rounded-xl transition-all">
+                    <i class="fas fa-users w-5"></i> Users
+                </a>
+                <a href="{% url 'admin_dashboard:provider_management' %}"
+                    class="flex items-center gap-3 px-4 py-3 text-gray-500 hover:bg-gray-50 rounded-xl transition-all">
+                    <i class="fas fa-briefcase w-5"></i> Providers
+                </a>
+                <a href="{% url 'admin_dashboard:booking_management' %}"
+                    class="flex items-center gap-3 px-4 py-3 text-gray-500 hover:bg-gray-50 rounded-xl transition-all">
+                    <i class="fas fa-calendar-alt w-5"></i> Bookings
+                </a>
+                
+            </nav>
+        </div>
+    </aside>
+
+    <main class="flex-1 p-8">
+        <div class="max-w-[1200px] mx-auto">
+            <div class="mb-10 flex items-center justify-between">
+                <div>
+                    <h2 class="text-3xl font-black text-gray-900">User Management</h2>
+                    <p class="text-gray-500">Monitor activity and manage user access.</p>
+                </div>
+                <form method="GET" class="flex gap-4">
+                    <div class="relative">
+                        <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                        <input type="text" name="q" value="{{ search_query }}" placeholder="Search users..."
+                            class="pl-12 pr-6 py-3 bg-white border border-gray-100 rounded-2xl shadow-sm focus:ring-2 focus:ring-royal-500 transition-all outline-none min-w-[300px]">
+                    </div>
+                    <button type="submit" class="px-5 py-3 bg-white border border-gray-200 rounded-2xl font-bold text-gray-700 hover:bg-gray-50">Search</button>
+                </form>
+            </div>
+
+            {% if messages %}
+            <div class="mb-6 space-y-2">
+                {% for message in messages %}
+                <div
+                    class="p-4 rounded-2xl {% if message.tags == 'success' %}bg-green-50 text-green-700 border border-green-100{% else %}bg-red-50 text-red-700 border border-red-100{% endif %}">
+                    {{ message }}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <div class="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm text-gray-600">
+                        <thead class="bg-gray-50 text-gray-400">
+                            <tr>
+                                <th class="px-8 py-4 uppercase text-[10px] tracking-widest font-black">User</th>
+                                <th class="px-8 py-4 uppercase text-[10px] tracking-widest font-black">Email</th>
+                                <th class="px-8 py-4 uppercase text-[10px] tracking-widest font-black">Phone</th>
+                                <th class="px-8 py-4 uppercase text-[10px] tracking-widest font-black">Address</th>
+                                <th class="px-8 py-4 uppercase text-[10px] tracking-widest font-black">Joined</th>
+                                <th class="px-8 py-4 uppercase text-[10px] tracking-widest font-black">Status</th>
+                                <th class="px-8 py-4 uppercase text-[10px] tracking-widest font-black text-right">
+                                    Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-50">
+                            {% for row in user_rows %}
+                            {% with user=row.user %}
+                            <tr class="hover:bg-gray-50/50 transition-colors">
+                                <td class="px-8 py-6">
+                                    <div class="flex items-center gap-4">
+                                        <div
+                                            class="w-10 h-10 bg-royal-100 rounded-xl flex items-center justify-center text-royal-700 font-black">
+                                            {{ user.username.0|upper }}
+                                        </div>
+                                        <div>
+                                            <p class="font-bold text-gray-900 leading-none">{{ user.username }}</p>
+                                            <p class="text-[10px] text-gray-400 mt-1 uppercase tracking-tighter">
+                                                <span class="px-2 py-1 rounded text-[9px] {{ row.role_classes }}">{{ row.role_label }}</span>
+                                            </p>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="px-8 py-6">{{ user.email|default:"N/A" }}</td>
+                                <td class="px-8 py-6">{{ user.profile.phone|default:"N/A" }}</td>
+                                <td class="px-8 py-6 text-xs max-w-xs truncate">{{ user.profile.city|default:"N/A" }} {% if user.profile.pincode %}({{ user.profile.pincode }}){% endif %}</td>
+                                <td class="px-8 py-6">{{ user.date_joined|date:"d M, Y" }}</td>
+                                <td class="px-8 py-6">
+                                    {% if user.profile.is_blocked %}
+                                    <span
+                                        class="px-3 py-1 bg-red-100 text-red-700 rounded-full text-[10px] font-black uppercase tracking-wider">Blocked</span>
+                                    {% else %}
+                                    <span
+                                        class="px-3 py-1 bg-green-100 text-green-700 rounded-full text-[10px] font-black uppercase tracking-wider">Active</span>
+                                    {% endif %}
+                                </td>
+                                <td class="px-8 py-6 text-right">
+                                    <div class="flex items-center justify-end gap-2">
+                                        {% if request.user.is_staff and user.id != request.user.id %}
+                                        <a href="{% url 'admin_dashboard:promote_user' user.id %}"
+                                            title="{% if user.is_staff %}Demote Admin{% else %}Promote to Admin{% endif %}"
+                                            class="px-3 h-10 {% if user.is_staff %}bg-purple-100 text-purple-700{% else %}bg-indigo-100 text-indigo-700{% endif %} rounded-xl inline-flex items-center justify-center hover:bg-purple-200 transition-all text-xs font-bold uppercase tracking-wide">
+                                            {% if user.is_staff %}Demote{% else %}Promote{% endif %}
+                                        </a>
+                                        {% endif %}
+                                        <a href="{% url 'admin_dashboard:block_user' user.id %}"
+                                            class="w-10 h-10 {% if user.profile.is_blocked %}bg-red-100 text-red-600{% else %}bg-gray-100 text-gray-400{% endif %} rounded-xl flex items-center justify-center hover:bg-red-50 transition-all"
+                                            title="{% if user.profile.is_blocked %}Unblock{% else %}Block{% endif %}">
+                                            <i
+                                                class="fas {% if user.profile.is_blocked %}fa-unlock{% else %}fa-ban{% endif %}"></i>
+                                        </a>
+                                        {% if request.user.is_staff and user.id != request.user.id %}
+                                        <a href="{% url 'admin_dashboard:delete_user' user.id %}"
+                                            onclick="return confirm('Are you sure you want to delete user {{ user.username }}? This action cannot be undone.');"
+                                            class="w-10 h-10 bg-gray-100 text-red-500 rounded-xl flex items-center justify-center hover:bg-red-100 transition-all"
+                                            title="Delete User">
+                                            <i class="fas fa-trash"></i>
+                                        </a>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endwith %}
+                            {% empty %}
+                            <tr>
+                                <td colspan="7" class="px-8 py-20 text-center text-gray-400">No users found in the
+                                    system.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+</body>
+
+</html>
+

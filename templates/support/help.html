@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Help & Support | HouseAid</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        royal: {
+                            600: '#2563eb',
+                            700: '#1d4ed8'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gray-50 font-sans antialiased min-h-screen">
+    <main class="max-w-6xl mx-auto p-4 lg:p-8">
+        <div class="flex items-center justify-between mb-6">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-900">Help & Support</h1>
+                <p class="text-gray-500">Submit your issue and track updates from admin in real time.</p>
+            </div>
+            <a href="{% url 'users:dashboard' %}" class="px-4 py-2 text-sm bg-white border border-gray-200 rounded-lg hover:bg-gray-50">
+                Back to Dashboard
+            </a>
+        </div>
+
+        <div class="grid lg:grid-cols-3 gap-6">
+            <section class="lg:col-span-1 bg-white p-5 rounded-2xl border border-gray-100 shadow-sm h-fit">
+                <h2 class="text-lg font-semibold text-gray-900 mb-4">Report an Issue</h2>
+                <form id="issueForm" class="space-y-3">
+                    <div>
+                        <label class="text-sm font-medium text-gray-700">Subject</label>
+                        <input id="issueSubject" type="text" minlength="5" required class="mt-1 w-full px-3 py-2.5 border border-gray-200 rounded-lg" placeholder="Payment failed for booking #123">
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium text-gray-700">Booking ID (optional)</label>
+                        <input id="issueBookingId" type="number" class="mt-1 w-full px-3 py-2.5 border border-gray-200 rounded-lg" placeholder="123">
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium text-gray-700">Description</label>
+                        <textarea id="issueDescription" rows="5" minlength="10" required class="mt-1 w-full px-3 py-2.5 border border-gray-200 rounded-lg" placeholder="Describe your issue in detail..."></textarea>
+                    </div>
+                    <p id="issueFormMsg" class="text-sm hidden"></p>
+                    <button id="issueSubmitBtn" type="submit" class="w-full py-2.5 bg-royal-600 text-white rounded-lg font-semibold hover:bg-royal-700">Submit Issue</button>
+                </form>
+            </section>
+
+            <section class="lg:col-span-2 bg-white p-5 rounded-2xl border border-gray-100 shadow-sm">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-lg font-semibold text-gray-900">Your Issues</h2>
+                    <p id="issueMeta" class="text-sm text-gray-500"></p>
+                </div>
+                <div id="issuesList" class="space-y-4"></div>
+                <div id="issuesEmpty" class="hidden py-16 text-center text-gray-500">
+                    No issues raised yet.
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        function getCookie(name) {
+            const value = `; ${document.cookie}`;
+            const parts = value.split(`; ${name}=`);
+            if (parts.length === 2) return parts.pop().split(';').shift();
+            return '';
+        }
+
+        function statusClass(status) {
+            if (status === 'pending') return 'bg-amber-100 text-amber-700';
+            if (status === 'investigating') return 'bg-blue-100 text-blue-700';
+            if (status === 'resolved') return 'bg-green-100 text-green-700';
+            return 'bg-gray-100 text-gray-700';
+        }
+
+        function formatTime(iso) {
+            const d = new Date(iso);
+            return d.toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        }
+
+        async function loadIssues() {
+            const response = await fetch("{% url 'support:api_my_issues' %}", { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+            const data = await response.json();
+            const list = document.getElementById('issuesList');
+            const empty = document.getElementById('issuesEmpty');
+            document.getElementById('issueMeta').textContent = `${data.count} issues`;
+
+            if (!data.issues || data.issues.length === 0) {
+                list.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+
+            empty.classList.add('hidden');
+            list.innerHTML = data.issues.map((issue) => `
+                <article class="border border-gray-100 rounded-xl p-4">
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <p class="text-xs uppercase text-gray-400 font-semibold">Issue #CMP-${issue.id}</p>
+                            <h3 class="text-base font-semibold text-gray-900">${issue.subject}</h3>
+                            <p class="text-xs text-gray-500 mt-1">Created ${formatTime(issue.created_at)}${issue.booking_id ? ` | Booking #HA-${issue.booking_id}` : ''}</p>
+                        </div>
+                        <span class="px-3 py-1 text-xs font-semibold rounded-full ${statusClass(issue.status)}">${issue.status_display}</span>
+                    </div>
+                    <p class="text-sm text-gray-700 mt-3">${issue.description}</p>
+                    <div class="mt-3 p-3 bg-gray-50 rounded-lg">
+                        <p class="text-xs font-semibold text-gray-600 mb-1">Admin Notes</p>
+                        <p class="text-sm text-gray-700">${issue.admin_notes || 'No admin update yet.'}</p>
+                    </div>
+                </article>
+            `).join('');
+        }
+
+        async function createIssue(event) {
+            event.preventDefault();
+            const subject = document.getElementById('issueSubject').value.trim();
+            const bookingId = document.getElementById('issueBookingId').value.trim();
+            const description = document.getElementById('issueDescription').value.trim();
+            const msg = document.getElementById('issueFormMsg');
+            const submitBtn = document.getElementById('issueSubmitBtn');
+
+            if (subject.length < 5 || description.length < 10) {
+                msg.className = 'text-sm text-red-600';
+                msg.textContent = 'Please fill valid subject and description.';
+                msg.classList.remove('hidden');
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Submitting...';
+            msg.classList.add('hidden');
+
+            try {
+                const body = new URLSearchParams({ subject, booking_id: bookingId, description });
+                const response = await fetch("{% url 'support:api_create_issue' %}", {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'X-CSRFToken': getCookie('csrftoken'),
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: body.toString()
+                });
+                const data = await response.json();
+                if (!response.ok || !data.success) {
+                    msg.className = 'text-sm text-red-600';
+                    msg.textContent = data.error || 'Failed to submit issue.';
+                    msg.classList.remove('hidden');
+                    return;
+                }
+
+                msg.className = 'text-sm text-green-600';
+                msg.textContent = 'Issue submitted successfully.';
+                msg.classList.remove('hidden');
+                document.getElementById('issueForm').reset();
+                await loadIssues();
+            } catch (error) {
+                msg.className = 'text-sm text-red-600';
+                msg.textContent = 'Network error while submitting issue.';
+                msg.classList.remove('hidden');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Submit Issue';
+            }
+        }
+
+        document.getElementById('issueForm').addEventListener('submit', createIssue);
+        document.addEventListener('DOMContentLoaded', loadIssues);
+        setInterval(loadIssues, 15000);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) loadIssues(); });
+    </script>
+</body>
+</html>

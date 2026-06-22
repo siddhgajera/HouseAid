@@ -1,0 +1,197 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Booking Monitor | HouseAid Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { 'sans': ['Inter', 'sans-serif'] },
+                    colors: {
+                        'royal': {
+                            50: '#eff6ff', 100: '#dbeafe', 200: '#bfdbfe', 300: '#93c5fd',
+                            400: '#60a5fa', 500: '#3b82f6', 600: '#2563eb', 700: '#1d4ed8',
+                            800: '#1e40af', 900: '#1e3a8a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+
+<body class="bg-[#f8fafc] font-sans antialiased min-h-screen lg:flex">
+    <!-- Sidebar -->
+    <aside class="w-72 bg-white border-r border-gray-100 h-screen sticky top-0 hidden lg:flex flex-col shadow-sm">
+        <div class="p-8">
+            <div class="flex items-center gap-3 mb-10">
+                <div class="w-10 h-10 bg-royal-600 rounded-xl flex items-center justify-center text-white">
+                    <i class="fas fa-hammer text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-gray-900 tracking-tight">HouseAid</h1>
+                    <p class="text-[10px] uppercase font-black text-royal-600 tracking-widest">Admin Console</p>
+                </div>
+            </div>
+            <nav class="space-y-1">
+                <a href="{% url 'admin_dashboard:dashboard' %}"
+                    class="flex items-center gap-3 px-4 py-3 text-gray-500 hover:bg-gray-50 rounded-xl transition-all">
+                    <i class="fas fa-chart-line w-5"></i> Dashboard
+                </a>
+                <a href="{% url 'admin_dashboard:user_management' %}"
+                    class="flex items-center gap-3 px-4 py-3 text-gray-500 hover:bg-gray-50 rounded-xl transition-all">
+                    <i class="fas fa-users w-5"></i> Users
+                </a>
+                <a href="{% url 'admin_dashboard:provider_management' %}"
+                    class="flex items-center gap-3 px-4 py-3 text-gray-500 hover:bg-gray-50 rounded-xl transition-all">
+                    <i class="fas fa-briefcase w-5"></i> Providers
+                </a>
+                <a href="{% url 'admin_dashboard:booking_management' %}"
+                    class="flex items-center gap-3 px-4 py-3 bg-royal-50 text-royal-700 font-bold rounded-xl transition-all">
+                    <i class="fas fa-calendar-alt w-5"></i> Bookings
+                </a>
+                
+            </nav>
+        </div>
+    </aside>
+
+    <main class="flex-1 p-8">
+        <div class="max-w-[1400px] mx-auto">
+            <div class="mb-10 flex flex-wrap items-center justify-between gap-6">
+                <div>
+                    <h2 class="text-3xl font-black text-gray-900 tracking-tight">Booking Monitor</h2>
+                    <p class="text-gray-500">Real-time overview of all service requests on the platform.</p>
+                </div>
+                <div class="flex gap-3">
+                    <form method="GET" class="flex gap-3">
+                        <div class="relative">
+                            <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                            <input type="text" name="q" value="{{ search_query }}" placeholder="Search booking/customer/provider"
+                                class="pl-12 pr-4 py-3 bg-white border border-gray-100 rounded-2xl shadow-sm focus:ring-2 focus:ring-royal-500 transition-all outline-none min-w-[260px] font-medium text-gray-700">
+                        </div>
+                        <div class="relative">
+                            <i class="fas fa-filter absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                            <select name="status"
+                                class="pl-12 pr-6 py-3 bg-white border border-gray-100 rounded-2xl shadow-sm appearance-none focus:ring-2 focus:ring-royal-500 transition-all outline-none min-w-[180px] font-bold text-gray-700">
+                                <option value="">All Statuses</option>
+                                {% for value, label in status_choices %}
+                                <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <button type="submit" class="px-5 py-3 bg-white border border-gray-200 rounded-2xl font-bold text-gray-700 hover:bg-gray-50">Apply</button>
+                    </form>
+                    <form method="GET" class="flex gap-2 items-center">
+                        <input type="hidden" name="q" value="{{ search_query }}">
+                        <input type="hidden" name="status" value="{{ selected_status }}">
+                        <select name="export" class="px-4 py-3 bg-white border border-gray-100 rounded-2xl shadow-sm font-bold text-gray-700">
+                            <option value="csv">CSV</option>
+                            <option value="pdf">PDF</option>
+                            <option value="json">JSON</option>
+                            <option value="png">PNG Image</option>
+                            <option value="jpg">JPG Image</option>
+                        </select>
+                        <button type="submit" class="px-6 py-3 bg-royal-600 text-white font-bold rounded-2xl hover:bg-royal-700 transition-all shadow-lg shadow-royal-600/20">
+                            Export
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            {% if messages %}
+            <div class="mb-6 space-y-2">
+                {% for message in messages %}
+                <div class="p-4 rounded-2xl {% if message.tags == 'success' %}bg-green-50 text-green-700 border border-green-100{% else %}bg-red-50 text-red-700 border border-red-100{% endif %}">
+                    {{ message }}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <div class="bg-white rounded-[2.5rem] border border-gray-100 shadow-sm overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm text-gray-600">
+                        <thead class="bg-gray-50 text-gray-400">
+                            <tr>
+                                <th class="px-8 py-5 uppercase text-[10px] tracking-widest font-black">Booking ID</th>
+                                <th class="px-8 py-5 uppercase text-[10px] tracking-widest font-black">Order Info</th>
+                                <th class="px-8 py-5 uppercase text-[10px] tracking-widest font-black">Provider</th>
+                                <th class="px-8 py-5 uppercase text-[10px] tracking-widest font-black">Status</th>
+                                <th class="px-8 py-5 uppercase text-[10px] tracking-widest font-black text-right">
+                                    Revenue</th>
+                                <th class="px-8 py-5 uppercase text-[10px] tracking-widest font-black text-right">
+                                    Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-50">
+                            {% for booking in bookings %}
+                            <tr class="hover:bg-gray-50/50 transition-colors">
+                                <td class="px-8 py-6">
+                                    <p class="font-black text-gray-900">#HA-{{ booking.id }}</p>
+                                    <p class="text-[10px] text-gray-400 mt-1 uppercase tracking-tighter">{{ booking.created_at|date:"M d, H:i" }}</p>
+                                </td>
+                                <td class="px-8 py-6">
+                                    <div class="flex items-center gap-4">
+                                        <div
+                                            class="w-10 h-10 bg-royal-50 rounded-xl flex items-center justify-center text-royal-600 font-black">
+                                            <i class="fas fa-tools text-xs"></i>
+                                        </div>
+                                        <div>
+                                            <p class="font-bold text-gray-900 leading-none">{{ booking.service.title }}
+                                            </p>
+                                            <p class="text-xs text-gray-500 mt-1">For {{ booking.customer.username }}
+                                            </p>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="px-8 py-6 font-medium text-gray-900">{{ booking.provider.business_name }}
+                                </td>
+                                <td class="px-8 py-6">
+                                    <span class="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider
+                                        {% if booking.status == 'completed' %}bg-green-100 text-green-700
+                                        {% elif booking.status == 'pending' %}bg-amber-100 text-amber-700
+                                        {% elif booking.status == 'cancelled' %}bg-red-100 text-red-700
+                                        {% else %}bg-blue-100 text-blue-700{% endif %}">
+                                        {{ booking.get_status_display }}
+                                    </span>
+                                </td>
+                                <td class="px-8 py-6 text-right font-black text-gray-900">&#8377;{{ booking.total_amount|floatformat:2 }}
+                                </td>
+                                <td class="px-8 py-6 text-right">
+                                    <form method="POST" action="{% url 'admin_dashboard:update_booking_status_admin' booking.id %}" class="inline-flex items-center gap-2">
+                                        {% csrf_token %}
+                                        <select name="status" class="px-3 py-2 border border-gray-200 rounded-xl text-xs font-semibold">
+                                            {% for value, label in status_choices %}
+                                            <option value="{{ value }}" {% if booking.status == value %}selected{% endif %}>{{ label }}</option>
+                                            {% endfor %}
+                                        </select>
+                                        <button type="submit"
+                                            class="w-10 h-10 bg-gray-50 text-gray-600 rounded-xl flex items-center justify-center hover:bg-gray-100 transition-all"
+                                            title="Update status">
+                                            <i class="fas fa-check"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="6" class="px-8 py-20 text-center text-gray-400">No bookings available to
+                                    monitor.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+</body>
+
+</html>
+

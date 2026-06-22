@@ -1,0 +1,482 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | HouseAid</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { 'sans': ['Inter', 'sans-serif'] },
+                    colors: {
+                        'royal': {
+                            50: '#eff6ff', 100: '#dbeafe', 200: '#bfdbfe', 300: '#93c5fd',
+                            400: '#60a5fa', 500: '#3b82f6', 600: '#2563eb', 700: '#1d4ed8',
+                            800: '#1e40af', 900: '#1e3a8a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .glass {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .sidebar-link.active {
+            background: #eff6ff;
+            color: #1d4ed8;
+            font-weight: 700;
+        }
+    </style>
+</head>
+
+<body class="bg-[#f8fafc] font-sans antialiased min-h-screen">
+    <div class="flex">
+        <!-- Sidebar -->
+        <aside class="w-72 bg-white border-r border-gray-100 h-screen sticky top-0 hidden lg:flex flex-col shadow-sm">
+            <div class="p-8">
+                <div class="flex items-center gap-3 mb-10">
+                    <div class="w-10 h-10 bg-royal-600 rounded-xl flex items-center justify-center text-white">
+                        <i class="fas fa-hammer text-xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold text-gray-900 tracking-tight">HouseAid</h1>
+                        <p class="text-[10px] uppercase font-black text-royal-600 tracking-widest">Admin Console</p>
+                    </div>
+                </div>
+
+                <nav class="space-y-1">
+                    <a href="{% url 'admin_dashboard:dashboard' %}"
+                        class="sidebar-link active flex items-center gap-3 px-4 py-3 rounded-xl transition-all">
+                        <i class="fas fa-chart-line w-5"></i> Dashboard
+                    </a>
+                    <a href="{% url 'admin_dashboard:user_management' %}"
+                        class="sidebar-link flex items-center gap-3 px-4 py-3 text-gray-500 hover:bg-gray-50 rounded-xl transition-all">
+                        <i class="fas fa-users w-5"></i> Users
+                    </a>
+                    <a href="{% url 'admin_dashboard:provider_management' %}"
+                        class="sidebar-link flex items-center gap-3 px-4 py-3 text-gray-500 hover:bg-gray-50 rounded-xl transition-all">
+                        <i class="fas fa-briefcase w-5"></i> Providers
+                    </a>
+                    <a href="{% url 'admin_dashboard:booking_management' %}"
+                        class="sidebar-link flex items-center gap-3 px-4 py-3 text-gray-500 hover:bg-gray-50 rounded-xl transition-all">
+                        <i class="fas fa-calendar-alt w-5"></i> Bookings
+                    </a>
+                    
+                    <div class="pt-8 pb-4">
+                        <p class="px-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">System</p>
+                    </div>
+                    <a href="{% url 'admin_dashboard:support_center' %}"
+                        class="sidebar-link flex items-center gap-3 px-4 py-3 text-gray-500 hover:bg-gray-50 rounded-xl transition-all">
+                        <i class="fas fa-shield-alt w-5"></i> Support & Disputes
+                    </a>
+                    <a href="{% url 'admin_dashboard:promotions_manager' %}"
+                        class="sidebar-link flex items-center gap-3 px-4 py-3 text-gray-500 hover:bg-gray-50 rounded-xl transition-all">
+                        <i class="fas fa-bullhorn w-5"></i> Promotions
+                    </a>
+                </nav>
+            </div>
+
+            <div class="mt-auto p-8 border-t border-gray-50">
+                <a href="{% url 'admin_dashboard:logout' %}"
+                    class="flex items-center gap-3 px-4 py-3 text-red-600 hover:bg-red-50 rounded-xl font-semibold">
+                    <i class="fas fa-sign-out-alt w-5"></i> Logout
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 min-w-0">
+            <!-- Header -->
+            <header class="bg-white/80 backdrop-blur-md border-b border-gray-100 sticky top-0 z-40">
+                <div class="flex items-center justify-between px-8 py-4">
+                    <h2 class="text-lg font-bold text-gray-900 border-l-4 border-royal-600 pl-4">Dashboard Overview</h2>
+                    <div class="flex items-center gap-4">
+                        <div class="relative">
+                            <button id="adminNotificationBell"
+                                class="w-10 h-10 bg-gray-50 rounded-full flex items-center justify-center text-gray-500 relative hover:bg-gray-100 transition-colors"
+                                type="button" aria-label="Admin notifications">
+                                <i class="fas fa-bell"></i>
+                                <span id="adminNotificationBadge"
+                                    class="absolute -top-1 -right-1 bg-amber-500 text-white text-[10px] px-1.5 py-0.5 rounded-full min-w-[18px] text-center {% if stats.pending_verifications <= 0 %}hidden{% endif %}">
+                                    {{ stats.pending_verifications }}
+                                </span>
+                            </button>
+                            <div id="adminNotificationPanel"
+                                class="hidden absolute right-0 top-12 w-[360px] bg-white border border-gray-100 rounded-2xl shadow-xl overflow-hidden">
+                                <div class="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
+                                    <p class="text-sm font-bold text-gray-900">Notifications</p>
+                                    <button id="adminNotificationMarkRead" type="button"
+                                        class="text-xs font-semibold text-royal-600 hover:text-royal-700">Mark all read</button>
+                                </div>
+                                <div id="adminNotificationList" class="max-h-[360px] overflow-y-auto divide-y divide-gray-50">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3 pl-4 border-l border-gray-100">
+                            <div class="text-right">
+                                <p class="text-sm font-bold text-gray-900 leading-none">Admin</p>
+                                <p class="text-[10px] text-gray-500 mt-1 uppercase tracking-wider">Superuser</p>
+                            </div>
+                            <div
+                                class="w-10 h-10 bg-royal-100 rounded-xl flex items-center justify-center text-royal-700 font-black">
+                                A</div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="p-8 max-w-[1600px] mx-auto">
+                <!-- Stats Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+                    <div
+                        class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm hover:shadow-md transition-all group">
+                        <div class="flex items-center justify-between mb-4">
+                            <div
+                                class="w-12 h-12 bg-royal-50 text-royal-600 rounded-2xl flex items-center justify-center transition-all group-hover:scale-110">
+                                <i class="fas fa-users text-xl"></i>
+                            </div>
+                            <span class="text-royal-600 text-xs font-bold">Live</span>
+                        </div>
+                        <p class="text-gray-500 text-sm font-medium">Total Users</p>
+                        <h3 id="stat-total-users" class="text-2xl font-black text-gray-900">{{ stats.total_users }}</h3>
+                    </div>
+
+                    <div
+                        class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm hover:shadow-md transition-all group">
+                        <div class="flex items-center justify-between mb-4">
+                            <div
+                                class="w-12 h-12 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center transition-all group-hover:scale-110">
+                                <i class="fas fa-briefcase text-xl"></i>
+                            </div>
+                            <span id="stat-pending-verifications" class="text-amber-500 text-xs font-bold">{{ stats.pending_verifications }}
+                                Pending</span>
+                        </div>
+                        <p class="text-gray-500 text-sm font-medium">Providers</p>
+                        <h3 id="stat-total-providers" class="text-2xl font-black text-gray-900">{{ stats.total_providers }}</h3>
+                    </div>
+
+                    <div
+                        class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm hover:shadow-md transition-all group">
+                        <div class="flex items-center justify-between mb-4">
+                            <div
+                                class="w-12 h-12 bg-purple-50 text-purple-600 rounded-2xl flex items-center justify-center transition-all group-hover:scale-110">
+                                <i class="fas fa-calendar-check text-xl"></i>
+                            </div>
+                            <span class="text-royal-600 text-xs font-bold">Live</span>
+                        </div>
+                        <p class="text-gray-500 text-sm font-medium">Bookings</p>
+                        <h3 id="stat-total-bookings" class="text-2xl font-black text-gray-900">{{ stats.total_bookings }}</h3>
+                    </div>
+
+                    <div
+                        class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm hover:shadow-md transition-all group">
+                        <div class="flex items-center justify-between mb-4">
+                            <div
+                                class="w-12 h-12 bg-green-50 text-green-600 rounded-2xl flex items-center justify-center transition-all group-hover:scale-110">
+                                <i class="fas fa-indian-rupee-sign text-xl"></i>
+                            </div>
+                            <span class="text-royal-600 text-xs font-bold">Live</span>
+                        </div>
+                        <p class="text-gray-500 text-sm font-medium">Revenue</p>
+                        <h3 id="stat-total-revenue" class="text-2xl font-black text-gray-900">&#8377;{{ stats.total_revenue }}</h3>
+                    </div>
+                </div>
+
+                <div class="grid lg:grid-cols-3 gap-8">
+                    <!-- Recent Bookings Table -->
+                    <div class="lg:col-span-2 bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
+                        <div class="px-8 py-6 border-b border-gray-50 flex items-center justify-between">
+                            <h3 class="font-bold text-gray-900">Recent Bookings</h3>
+                            <a href="{% url 'admin_dashboard:booking_management' %}"
+                                class="text-xs font-bold text-royal-600 hover:underline">View All</a>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm text-gray-600">
+                                <thead class="bg-gray-50 text-gray-400">
+                                    <tr>
+                                        <th class="px-8 py-4 uppercase text-[10px] tracking-widest font-black">ID</th>
+                                        <th class="px-8 py-4 uppercase text-[10px] tracking-widest font-black">Customer
+                                        </th>
+                                        <th class="px-8 py-4 uppercase text-[10px] tracking-widest font-black">Service
+                                        </th>
+                                        <th class="px-8 py-4 uppercase text-[10px] tracking-widest font-black">Status
+                                        </th>
+                                        <th
+                                            class="px-8 py-4 uppercase text-[10px] tracking-widest font-black text-right">
+                                            Amount</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-50">
+                                    {% for booking in recent_bookings %}
+                                    <tr class="hover:bg-gray-50 transition-colors">
+                                        <td class="px-8 py-4 font-bold text-gray-900">#HA-{{ booking.id }}</td>
+                                        <td class="px-8 py-4">{{ booking.customer.username }}</td>
+                                        <td class="px-8 py-4 text-xs font-medium">{{ booking.service.title }}</td>
+                                        <td class="px-8 py-4">
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] uppercase font-black
+                                                {% if booking.status == 'completed' %}bg-green-100 text-green-700
+                                                {% elif booking.status == 'pending' %}bg-amber-100 text-amber-700
+                                                {% else %}bg-blue-100 text-blue-700{% endif %}">
+                                                {{ booking.status }}
+                                            </span>
+                                        </td>
+                                        <td class="px-8 py-4 text-right font-black text-gray-900">&#8377;{{ booking.total_amount|floatformat:2 }}</td>
+                                    </tr>
+                                    {% empty %}
+                                    <tr>
+                                        <td colspan="5" class="px-8 py-10 text-center text-gray-400">No recent bookings
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Side Feed -->
+                    <div class="space-y-8">
+                        <!-- Pending Complaints -->
+                        <div class="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
+                            <div class="px-8 py-6 border-b border-gray-50">
+                                <h3 class="font-bold text-gray-900">Pending Complaints</h3>
+                            </div>
+                            <div class="p-6 space-y-4">
+                                {% for complaint in recent_complaints %}
+                                <div
+                                    class="flex gap-4 p-4 border border-gray-50 rounded-2xl hover:bg-gray-50 transition-all cursor-pointer">
+                                    <div
+                                        class="w-10 h-10 bg-red-50 text-red-500 rounded-xl flex items-center justify-center shrink-0">
+                                        <i class="fas fa-exclamation-circle"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-xs font-bold text-gray-900 leading-tight">{{ complaint.subject }}
+                                        </p>
+                                        <p class="text-[10px] text-gray-500 mt-1">From {{ complaint.user.username }}</p>
+                                    </div>
+                                </div>
+                                {% empty %}
+                                <div class="text-center py-8 text-gray-400">
+                                    <i class="fas fa-check-circle text-2xl mb-2 text-green-100"></i>
+                                    <p class="text-xs">No pending complaints!</p>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- System Health -->
+                        <div
+                            class="bg-gradient-to-br from-royal-600 to-royal-800 rounded-3xl p-8 text-white shadow-xl shadow-royal-600/20">
+                            <h3 class="font-bold mb-4">Platform Health</h3>
+                            <div class="space-y-4">
+                                <div>
+                                    <div
+                                        class="flex justify-between text-[10px] font-bold mb-1 uppercase tracking-wider">
+                                        <span>Server Load</span>
+                                        <span>24%</span>
+                                    </div>
+                                    <div class="h-1 bg-white/20 rounded-full">
+                                        <div class="h-full bg-white w-[24%] rounded-full shadow-[0_0_10px_white]"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div
+                                        class="flex justify-between text-[10px] font-bold mb-1 uppercase tracking-wider">
+                                        <span>Storage</span>
+                                        <span>68%</span>
+                                    </div>
+                                    <div class="h-1 bg-white/20 rounded-full">
+                                        <div class="h-full bg-white w-[68%] rounded-full shadow-[0_0_10px_white]"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script>
+        function formatINR(value) {
+            return `\u20B9${Number(value || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+        }
+
+        function getCsrfToken(name = 'csrftoken') {
+            const cookieValue = document.cookie
+                .split('; ')
+                .find(row => row.startsWith(`${name}=`));
+            return cookieValue ? decodeURIComponent(cookieValue.split('=')[1]) : '';
+        }
+
+        function escapeHtml(value) {
+            return String(value || '')
+                .replaceAll('&', '&amp;')
+                .replaceAll('<', '&lt;')
+                .replaceAll('>', '&gt;')
+                .replaceAll('"', '&quot;')
+                .replaceAll("'", '&#39;');
+        }
+
+        function formatRelativeTime(isoDate) {
+            const then = new Date(isoDate);
+            if (Number.isNaN(then.getTime())) return '';
+            const seconds = Math.max(1, Math.floor((Date.now() - then.getTime()) / 1000));
+            if (seconds < 60) return `${seconds}s ago`;
+            const minutes = Math.floor(seconds / 60);
+            if (minutes < 60) return `${minutes}m ago`;
+            const hours = Math.floor(minutes / 60);
+            if (hours < 24) return `${hours}h ago`;
+            const days = Math.floor(hours / 24);
+            return `${days}d ago`;
+        }
+
+        function renderAdminNotifications(items) {
+            const list = document.getElementById('adminNotificationList');
+            if (!list) return;
+
+            if (!items || items.length === 0) {
+                list.innerHTML = `
+                    <div class="px-4 py-8 text-center text-sm text-gray-500">
+                        No new admin notifications
+                    </div>
+                `;
+                return;
+            }
+
+            list.innerHTML = items.map((item) => `
+                <a href="${escapeHtml(item.action_url || '#')}" class="block px-4 py-3 hover:bg-gray-50 transition-colors">
+                    <div class="flex items-start gap-3">
+                        <div class="w-9 h-9 rounded-xl flex items-center justify-center ${escapeHtml(item.icon_bg_class || 'bg-gray-100 text-gray-600')}">
+                            <i class="fas ${escapeHtml(item.icon || 'fa-bell')} text-sm"></i>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2">
+                                <p class="text-sm font-semibold text-gray-900 truncate">${escapeHtml(item.title)}</p>
+                                ${item.is_read ? '' : '<span class="w-2 h-2 rounded-full bg-royal-500 shrink-0"></span>'}
+                            </div>
+                            <p class="text-xs text-gray-600 mt-0.5">${escapeHtml(item.message)}</p>
+                            <p class="text-[11px] text-gray-400 mt-1">${formatRelativeTime(item.created_at)}</p>
+                        </div>
+                    </div>
+                </a>
+            `).join('');
+        }
+
+        async function loadAdminNotifications() {
+            try {
+                const response = await fetch("{% url 'admin_dashboard:api_notification_summary' %}", {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                });
+                const data = await response.json();
+                if (!data.success) return;
+
+                const badge = document.getElementById('adminNotificationBadge');
+                if (badge) {
+                    if (data.unread_count > 0) {
+                        badge.textContent = data.unread_count > 99 ? '99+' : String(data.unread_count);
+                        badge.classList.remove('hidden');
+                    } else {
+                        badge.classList.add('hidden');
+                    }
+                }
+
+                renderAdminNotifications(data.notifications || []);
+            } catch (error) {
+                console.error('Failed to load admin notifications:', error);
+            }
+        }
+
+        async function markAdminNotificationsRead() {
+            try {
+                const token = getCsrfToken();
+                await fetch("{% url 'admin_dashboard:api_mark_notifications_read' %}", {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': token,
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                });
+                await loadAdminNotifications();
+            } catch (error) {
+                console.error('Failed to mark admin notifications read:', error);
+            }
+        }
+
+        async function loadAdminStats() {
+            try {
+                const response = await fetch("{% url 'admin_dashboard:api_dashboard_stats' %}", {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                });
+                const data = await response.json();
+                if (!data.success || !data.stats) return;
+
+                document.getElementById('stat-total-users').textContent = data.stats.total_users;
+                document.getElementById('stat-total-providers').textContent = data.stats.total_providers;
+                document.getElementById('stat-total-bookings').textContent = data.stats.total_bookings;
+                document.getElementById('stat-total-revenue').textContent = formatINR(data.stats.total_revenue);
+
+                const pendingEl = document.getElementById('stat-pending-verifications');
+                if (pendingEl) pendingEl.textContent = `${data.stats.pending_verifications} Pending`;
+            } catch (error) {
+                console.error('Failed to load live dashboard stats:', error);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadAdminStats();
+            loadAdminNotifications();
+
+            const bell = document.getElementById('adminNotificationBell');
+            const panel = document.getElementById('adminNotificationPanel');
+            const markReadBtn = document.getElementById('adminNotificationMarkRead');
+
+            if (bell && panel) {
+                bell.addEventListener('click', async (event) => {
+                    event.stopPropagation();
+                    panel.classList.toggle('hidden');
+                    if (!panel.classList.contains('hidden')) {
+                        await markAdminNotificationsRead();
+                    }
+                });
+            }
+
+            if (markReadBtn) {
+                markReadBtn.addEventListener('click', async (event) => {
+                    event.preventDefault();
+                    await markAdminNotificationsRead();
+                });
+            }
+
+            document.addEventListener('click', (event) => {
+                if (!panel || panel.classList.contains('hidden')) return;
+                const wrapper = panel.parentElement;
+                if (wrapper && !wrapper.contains(event.target)) {
+                    panel.classList.add('hidden');
+                }
+            });
+        });
+
+        setInterval(loadAdminStats, 15000);
+        setInterval(loadAdminNotifications, 10000);
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) {
+                loadAdminStats();
+                loadAdminNotifications();
+            }
+        });
+    </script>
+</body>
+
+</html>
+
+
+

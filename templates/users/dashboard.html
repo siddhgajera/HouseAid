@@ -1,0 +1,1470 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | HouseAid</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { 'sans': ['Inter', 'sans-serif'] },
+                    colors: {
+                        'royal': {
+                            50: '#eff6ff', 100: '#dbeafe', 200: '#bfdbfe', 300: '#93c5fd',
+                            400: '#60a5fa', 500: '#3b82f6', 600: '#2563eb', 700: '#1d4ed8',
+                            800: '#1e40af', 900: '#1e3a8a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .sidebar-link {
+            transition: all 0.2s ease;
+        }
+
+        .service-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .service-card:hover {
+            transform: translateY(-4px);
+        }
+
+        @keyframes pulse-ring {
+            0% {
+                transform: scale(0.8);
+                opacity: 1;
+            }
+
+            100% {
+                transform: scale(1.3);
+                opacity: 0;
+            }
+        }
+
+        .pulse-dot::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: inherit;
+            border-radius: 50%;
+            animation: pulse-ring 1.5s infinite;
+        }
+
+        .sidebar-overlay {
+            transition: opacity 0.3s ease;
+        }
+
+        .sidebar-mobile {
+            transition: transform 0.3s ease;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 font-sans antialiased">
+
+    <!-- Mobile Sidebar Overlay -->
+    <div id="sidebarOverlay" class="sidebar-overlay fixed inset-0 bg-black/50 z-40 hidden lg:hidden"
+        onclick="toggleSidebar()"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar"
+        class="sidebar-mobile fixed top-0 left-0 z-50 h-screen w-64 bg-white shadow-xl transform -translate-x-full lg:translate-x-0 overflow-y-auto">
+        <!-- Logo -->
+        <div class="flex items-center gap-3 px-6 py-5 border-b border-gray-100">
+            <div
+                class="w-10 h-10 bg-gradient-to-br from-royal-600 to-royal-700 rounded-xl flex items-center justify-center shadow-lg shadow-royal-600/30">
+                <i class="fas fa-home text-white text-lg"></i>
+            </div>
+            <div>
+                <h1 class="text-xl font-bold text-gray-800">HouseAid</h1>
+                <p class="text-xs text-gray-500">Home Services</p>
+            </div>
+            <button onclick="toggleSidebar()" class="ml-auto lg:hidden text-gray-400 hover:text-gray-600">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+        </div>
+
+        <!-- User Profile Mini -->
+        <a href="{% url 'users:profile' %}"
+            class="block px-6 py-4 border-b border-gray-100 hover:bg-gray-50 transition-colors">
+            <div class="flex items-center gap-3">
+                {% if user.socialaccount_set.all.0.get_avatar_url %}
+                <img src="{{ user.socialaccount_set.all.0.get_avatar_url }}" alt="Profile"
+                    class="w-11 h-11 rounded-full object-cover">
+                {% else %}
+                {% with i1=user.first_name.0|upper i2=user.last_name.0|upper %}
+                <div
+                    class="w-11 h-11 bg-gradient-to-br from-royal-100 to-royal-200 rounded-full flex items-center justify-center">
+                    <span class="text-royal-700 font-semibold text-sm">{{ i1 }}{{ i2 }}</span>
+                </div>
+                {% endwith %}
+                {% endif %}
+                <div class="flex-1 min-w-0">
+                    <p class="font-semibold text-gray-800 truncate">{{ user.first_name }} {{ user.last_name }}</p>
+                    <p class="text-xs text-gray-500 truncate">{{ user.email }}</p>
+                </div>
+            </div>
+        </a>
+
+        <!-- Navigation Links -->
+        <nav class="px-4 py-4 space-y-1">
+            <a href="{% url 'users:dashboard' %}"
+                class="sidebar-link flex items-center gap-3 px-4 py-3 bg-royal-50 text-royal-700 rounded-xl font-medium">
+                <i class="fas fa-th-large w-5 text-center"></i>
+                <span>Dashboard</span>
+            </a>
+            <a href="{% url 'users:profile' %}"
+                class="sidebar-link flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-50 hover:text-gray-800 rounded-xl">
+                <i class="fas fa-user w-5 text-center"></i>
+                <span>My Profile</span>
+            </a>
+            <a href="{% url 'bookings:list' %}"
+                class="sidebar-link flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-50 hover:text-gray-800 rounded-xl">
+                <i class="fas fa-calendar-check w-5 text-center"></i>
+                <span>My Bookings</span>
+            </a>
+            <a href="{% url 'notifications:list' %}"
+                class="sidebar-link flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-50 hover:text-gray-800 rounded-xl">
+                <i class="fas fa-bell w-5 text-center"></i>
+                <span>Notifications</span>
+            </a>
+            <a href="{% url 'payments:wallet' %}"
+                class="sidebar-link flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-50 hover:text-gray-800 rounded-xl">
+                <i class="fas fa-wallet w-5 text-center"></i>
+                <span>Wallet</span>
+            </a>
+            <div class="pt-4 border-t border-gray-100 mt-4">
+                <a href="{% url 'users:settings' %}"
+                    class="sidebar-link flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-50 hover:text-gray-800 rounded-xl">
+                    <i class="fas fa-cog w-5 text-center"></i>
+                    <span>Settings</span>
+                </a>
+                <a href="{% url 'support:help' %}"
+                    class="sidebar-link flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-50 hover:text-gray-800 rounded-xl">
+                    <i class="fas fa-life-ring w-5 text-center"></i>
+                    <span>Help & Support</span>
+                </a>
+                {% if user.is_staff %}
+                <a href="{% url 'admin_dashboard:dashboard' %}"
+                    class="sidebar-link flex items-center gap-3 px-4 py-3 text-purple-600 font-bold bg-purple-50 rounded-xl mt-2">
+                    <i class="fas fa-user-shield w-5 text-center"></i>
+                    <span>Admin Console</span>
+                </a>
+                {% endif %}
+                <a href="{% url 'users:logout' %}"
+                    class="sidebar-link flex items-center gap-3 px-4 py-3 text-red-500 hover:bg-red-50 rounded-xl mt-2">
+                    <i class="fas fa-sign-out-alt w-5 text-center"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </nav>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="lg:ml-64 min-h-screen">
+
+        <!-- Header -->
+        <header class="sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-gray-100">
+            <div class="flex items-center gap-4 px-4 lg:px-8 py-4">
+                <button onclick="toggleSidebar()" class="lg:hidden p-2 text-gray-600 hover:bg-gray-100 rounded-xl">
+                    <i class="fas fa-bars text-xl"></i>
+                </button>
+
+                <div class="flex-1 max-w-xl">
+                    <div class="relative">
+                        <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                        <input id="dashboard-search-input" type="text" placeholder="Search for services or providers..."
+                            class="w-full pl-11 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-royal-500/20 focus:border-royal-500 transition-all">
+                    </div>
+                </div>
+
+                <div class="relative hidden sm:block">
+                    <button id="locationBtn"
+                        class="flex items-center gap-2 px-4 py-2.5 text-gray-600 hover:bg-gray-50 rounded-xl transition-colors">
+                        <i class="fas fa-map-marker-alt text-royal-600"></i>
+                        <span id="locationText" class="text-sm font-medium">Mumbai, MH</span>
+                        <i class="fas fa-chevron-down text-xs text-gray-400"></i>
+                    </button>
+                    <div id="locationMenu"
+                        class="hidden absolute right-0 mt-2 w-72 bg-white border border-gray-100 rounded-xl shadow-lg z-30 p-3">
+                        <div class="relative mb-2">
+                            <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+                            <input id="locationSearchInput" type="text" placeholder="Enter your city"
+                                class="w-full pl-9 pr-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-royal-500/20 focus:border-royal-500">
+                        </div>
+                        <button id="customLocationBtn"
+                            class="hidden w-full text-left px-3 py-2 text-sm text-royal-700 bg-royal-50 rounded-lg mb-2"></button>
+                        <div id="locationSuggestions" class="space-y-1 max-h-52 overflow-y-auto pr-1"></div>
+                        <button id="detectLocationBtn" class="w-full text-left mt-2 px-3 py-2 text-sm text-royal-700 hover:bg-royal-50 border-t border-gray-100">Use Current Location</button>
+                    </div>
+                </div>
+
+                <a id="notificationBell" href="{% url 'notifications:list' %}"
+                    class="relative p-2.5 text-gray-600 hover:bg-gray-50 rounded-xl transition-colors">
+                    <i class="fas fa-bell text-xl"></i>
+                    <span id="notificationDot"
+                        class="absolute top-1 right-1 w-2.5 h-2.5 bg-red-500 rounded-full"
+                        style="display: none;"></span>
+                </a>
+
+                {% if user.socialaccount_set.all.0.get_avatar_url %}
+                <img src="{{ user.socialaccount_set.all.0.get_avatar_url }}" alt="Profile"
+                    class="lg:hidden w-9 h-9 rounded-full object-cover">
+                {% else %}
+                {% with i1=user.first_name.0|upper i2=user.last_name.0|upper %}
+                <div
+                    class="lg:hidden w-9 h-9 bg-gradient-to-br from-royal-100 to-royal-200 rounded-full flex items-center justify-center">
+                    <span class="text-royal-700 font-semibold text-sm">{{ i1 }}{{ i2 }}</span>
+                </div>
+                {% endwith %}
+                {% endif %}
+            </div>
+        </header>
+
+        <!-- Page Content -->
+        <main class="p-4 lg:p-8">
+
+            <!-- Hero Search Section -->
+            <section
+                class="relative bg-gradient-to-br from-royal-600 via-royal-700 to-royal-800 rounded-2xl p-8 lg:p-10 mb-8 overflow-hidden">
+                <div class="absolute inset-0 opacity-10">
+                    <div
+                        class="absolute top-0 right-0 w-64 h-64 bg-white rounded-full -translate-y-1/2 translate-x-1/2">
+                    </div>
+                    <div
+                        class="absolute bottom-0 left-0 w-48 h-48 bg-white rounded-full translate-y-1/2 -translate-x-1/2">
+                    </div>
+                </div>
+
+                <div class="relative z-10">
+                    <h2 class="text-2xl lg:text-3xl font-bold text-white mb-2">What are you looking for?</h2>
+                    <p class="text-royal-100 mb-6">Book trusted professionals for your home services</p>
+                </div>
+            </section>
+
+            <!-- Service Categories Grid -->
+            <section class="mb-8">
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="text-xl font-bold text-gray-800">Available Services</h3>
+                    <a href="{% url 'services:list' %}" class="text-royal-600 hover:text-royal-700 font-medium text-sm flex items-center gap-1">
+                        View All Available <i class="fas fa-arrow-right text-xs"></i>
+                    </a>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4" id="popular-services-skeleton">
+                    <div class="bg-white rounded-2xl p-6 border border-gray-100 animate-pulse"><div class="w-16 h-16 mx-auto mb-4 bg-gray-100 rounded-2xl"></div><div class="h-4 bg-gray-100 rounded mb-2"></div><div class="h-3 bg-gray-50 rounded w-2/3 mx-auto"></div></div>
+                    <div class="bg-white rounded-2xl p-6 border border-gray-100 animate-pulse"><div class="w-16 h-16 mx-auto mb-4 bg-gray-100 rounded-2xl"></div><div class="h-4 bg-gray-100 rounded mb-2"></div><div class="h-3 bg-gray-50 rounded w-2/3 mx-auto"></div></div>
+                    <div class="bg-white rounded-2xl p-6 border border-gray-100 animate-pulse"><div class="w-16 h-16 mx-auto mb-4 bg-gray-100 rounded-2xl"></div><div class="h-4 bg-gray-100 rounded mb-2"></div><div class="h-3 bg-gray-50 rounded w-2/3 mx-auto"></div></div>
+                    <div class="bg-white rounded-2xl p-6 border border-gray-100 animate-pulse"><div class="w-16 h-16 mx-auto mb-4 bg-gray-100 rounded-2xl"></div><div class="h-4 bg-gray-100 rounded mb-2"></div><div class="h-3 bg-gray-50 rounded w-2/3 mx-auto"></div></div>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4" id="popular-services-list" style="display: none;"></div>
+                <div class="text-center text-sm text-gray-500 py-6 bg-white rounded-xl border border-gray-100" id="popular-services-empty" style="display: none;">No services available right now.</div>
+                <div id="popular-services-expanded" class="mt-5 bg-white rounded-2xl border border-gray-100 p-5" style="display: none;">
+                    <div class="flex items-center justify-between mb-4">
+                        <h4 class="text-lg font-semibold text-gray-800">All Service Options</h4>
+                        <button id="popularServicesCloseBtn" type="button" class="text-sm text-gray-500 hover:text-gray-700">Close</button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="popular-services-expanded-list"></div>
+                </div>
+            </section>
+
+            <!-- Two Column Layout -->
+            <div class="grid lg:grid-cols-2 gap-6">
+
+                <!-- Active Booking Card -->
+                <section>
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-xl font-bold text-gray-800">Active Booking</h3>
+                        <span id="active-status-badge"
+                            class="relative flex items-center gap-2 text-sm text-green-600 font-medium bg-green-50 px-3 py-1 rounded-full">
+                            <span class="pulse-dot relative w-2 h-2 bg-green-500 rounded-full"></span>
+                            In Progress
+                        </span>
+                    </div>
+
+                    <!-- Loading Skeleton -->
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 animate-pulse" id="active-booking-skeleton">
+                        <div class="flex items-start gap-4 mb-5">
+                            <div class="w-14 h-14 bg-gray-200 rounded-xl"></div>
+                            <div class="flex-1">
+                                <div class="h-5 bg-gray-200 rounded w-48 mb-2"></div>
+                                <div class="h-4 bg-gray-100 rounded w-32"></div>
+                            </div>
+                        </div>
+                        <div class="h-24 bg-gray-100 rounded-xl mb-5"></div>
+                        <div class="h-12 bg-gray-100 rounded-xl"></div>
+                    </div>
+
+                    <!-- Active Booking Content -->
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100" id="active-booking-content" style="display: none;">
+                        <div class="flex items-start gap-4 mb-5">
+                            <div id="booking-service-icon"
+                                class="w-14 h-14 bg-orange-100 rounded-xl flex items-center justify-center flex-shrink-0">
+                                <i class="fas fa-paint-roller text-2xl text-orange-600"></i>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <h4 id="booking-service-title" class="font-semibold text-gray-800 text-lg">Wall Painting - 2 Rooms</h4>
+                                <p id="booking-id" class="text-gray-500 text-sm">Booking ID: #HA-2024-7823</p>
+                            </div>
+                            <span id="booking-date-badge"
+                                class="bg-royal-50 text-royal-700 text-xs font-medium px-3 py-1.5 rounded-lg">Today</span>
+                        </div>
+
+                        <div class="flex items-center gap-3 p-4 bg-gray-50 rounded-xl mb-5">
+                            <div id="provider-avatar"
+                                class="w-12 h-12 bg-gradient-to-br from-royal-500 to-royal-600 rounded-full flex items-center justify-center text-white font-semibold">
+                                RS</div>
+                            <div class="flex-1">
+                                <p id="provider-name" class="font-semibold text-gray-800">Rajesh Sharma</p>
+                                <div class="flex items-center gap-2 text-sm text-gray-500">
+                                    <i class="fas fa-star text-yellow-500"></i>
+                                    <span id="provider-rating">4.9 (128 reviews)</span>
+                                </div>
+                            </div>
+                            <button class="p-2.5 bg-white rounded-xl shadow-sm hover:shadow-md transition-shadow">
+                                <i class="fas fa-phone text-royal-600"></i>
+                            </button>
+                            <button class="p-2.5 bg-white rounded-xl shadow-sm hover:shadow-md transition-shadow">
+                                <i class="fas fa-comment text-royal-600"></i>
+                            </button>
+                        </div>
+
+                        <div id="status-notification"
+                            class="flex items-center gap-2 mb-5 p-4 bg-gradient-to-r from-green-50 to-emerald-50 rounded-xl border border-green-100">
+                            <div class="w-10 h-10 bg-green-500 rounded-full flex items-center justify-center">
+                                <i class="fas fa-truck text-white"></i>
+                            </div>
+                            <div class="flex-1">
+                                <p id="status-title" class="font-semibold text-green-800">Painter arriving in 10 mins</p>
+                                <p id="status-message" class="text-sm text-green-600">On the way to your location</p>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-3">
+                            <a id="track-button"
+                                class="flex-1 py-3 bg-royal-600 text-white font-semibold rounded-xl hover:bg-royal-700 transition-colors flex items-center justify-center gap-2">
+                                <i class="fas fa-map-marker-alt"></i>
+                                Track Live
+                            </a>
+                            <button
+                                class="px-5 py-3 bg-gray-100 text-gray-700 font-medium rounded-xl hover:bg-gray-200 transition-colors">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- No Active Booking -->
+                    <div class="bg-white rounded-2xl p-8 shadow-sm border border-gray-100 text-center" id="no-active-booking" style="display: none;">
+                        <i class="fas fa-check-circle text-4xl text-green-500 mb-3"></i>
+                        <h4 class="text-lg font-semibold text-gray-800 mb-2">No Active Bookings</h4>
+                        <p class="text-gray-500 mb-6">All set! You don't have any active bookings at the moment.</p>
+                        <a href="{% url 'bookings:list' %}" class="inline-block px-6 py-2 bg-royal-600 text-white rounded-lg hover:bg-royal-700 transition-colors">
+                            Book a Service
+                        </a>
+                    </div>
+                </section>
+
+                <!-- Recent Booking History -->
+                <section>
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-xl font-bold text-gray-800">Recent History</h3>
+                        <div class="flex bg-gray-100 rounded-lg p-1">
+                            <button onclick="switchHistoryTab('active')" id="history-tab-active"
+                                class="tab-btn px-4 py-1.5 text-sm font-medium rounded-md bg-white text-gray-800 shadow-sm transition-all">Active</button>
+                            <button onclick="switchHistoryTab('past')" id="history-tab-past"
+                                class="tab-btn px-4 py-1.5 text-sm font-medium rounded-md text-gray-500 hover:text-gray-700 transition-all">Past</button>
+                        </div>
+                    </div>
+
+                    <!-- Loading Skeleton -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden animate-pulse" id="history-skeleton">
+                        <div class="p-5 border-b border-gray-100">
+                            <div class="flex items-start gap-4">
+                                <div class="w-12 h-12 bg-gray-200 rounded-xl"></div>
+                                <div class="flex-1">
+                                    <div class="h-5 bg-gray-200 rounded w-32 mb-2"></div>
+                                    <div class="h-4 bg-gray-100 rounded w-24"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="p-5 border-b border-gray-100">
+                            <div class="flex items-start gap-4">
+                                <div class="w-12 h-12 bg-gray-200 rounded-xl"></div>
+                                <div class="flex-1">
+                                    <div class="h-5 bg-gray-200 rounded w-32 mb-2"></div>
+                                    <div class="h-4 bg-gray-100 rounded w-24"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- History Content -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden" id="history-content" style="display: none;">
+                        <div id="history-list">
+                            <!-- Populated by JavaScript -->
+                        </div>
+
+                        <a href="{% url 'bookings:list' %}"
+                            class="block p-4 text-center text-royal-600 hover:bg-royal-50 font-medium text-sm transition-colors border-t border-gray-100">
+                            View All Bookings <i class="fas fa-arrow-right ml-1 text-xs"></i>
+                        </a>
+                    </div>
+
+                    <!-- Empty State -->
+                    <div class="text-center py-8 bg-white rounded-2xl border border-gray-100" id="history-empty" style="display: none;">
+                        <i class="fas fa-inbox text-4xl text-gray-300 mb-3"></i>
+                        <p class="text-gray-500">No bookings in this category</p>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Real-time Providers Section -->
+            <section class="mt-8">
+                <div class="flex items-center justify-between mb-6">
+                    <div>
+                        <h3 class="text-xl font-bold text-gray-800">Available Providers Near You</h3>
+                        <p class="text-sm text-gray-500 mt-1" id="providers-status">Real-time updates • Tap to book instantly</p>
+                    </div>
+                    <a href="{% url 'users:providers_list' %}" class="text-royal-600 hover:text-royal-700 font-medium text-sm flex items-center gap-1">
+                        View More <i class="fas fa-arrow-right text-xs"></i>
+                    </a>
+                </div>
+
+                <!-- Loading Skeleton -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4" id="providers-skeleton">
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 animate-pulse">
+                        <div class="w-12 h-12 bg-gray-200 rounded-full mb-3"></div>
+                        <div class="h-4 bg-gray-200 rounded mb-2 w-24"></div>
+                        <div class="h-3 bg-gray-100 rounded mb-4 w-32"></div>
+                        <div class="h-10 bg-gray-100 rounded"></div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 animate-pulse">
+                        <div class="w-12 h-12 bg-gray-200 rounded-full mb-3"></div>
+                        <div class="h-4 bg-gray-200 rounded mb-2 w-24"></div>
+                        <div class="h-3 bg-gray-100 rounded mb-4 w-32"></div>
+                        <div class="h-10 bg-gray-100 rounded"></div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 animate-pulse">
+                        <div class="w-12 h-12 bg-gray-200 rounded-full mb-3"></div>
+                        <div class="h-4 bg-gray-200 rounded mb-2 w-24"></div>
+                        <div class="h-3 bg-gray-100 rounded mb-4 w-32"></div>
+                        <div class="h-10 bg-gray-100 rounded"></div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 animate-pulse">
+                        <div class="w-12 h-12 bg-gray-200 rounded-full mb-3"></div>
+                        <div class="h-4 bg-gray-200 rounded mb-2 w-24"></div>
+                        <div class="h-3 bg-gray-100 rounded mb-4 w-32"></div>
+                        <div class="h-10 bg-gray-100 rounded"></div>
+                    </div>
+                </div>
+
+                <!-- Dynamic Providers Container -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4" id="providers-list" style="display: none;">
+                    <!-- Populated by JavaScript -->
+                </div>
+
+                <!-- Empty State -->
+                <div class="text-center py-8 bg-white rounded-xl border border-gray-100" id="providers-empty" style="display: none;">
+                    <i class="fas fa-inbox text-4xl text-gray-300 mb-3"></i>
+                    <p class="text-gray-500">No providers available at this time</p>
+                </div>
+            </section>
+
+            <div id="providerBookingModal" class="fixed inset-0 bg-black/40 z-50 hidden">
+                <div class="min-h-full flex items-center justify-center p-4">
+                    <div class="bg-white w-full max-w-2xl rounded-2xl shadow-xl border border-gray-100 overflow-hidden">
+                        <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+                            <h4 class="text-lg font-bold text-gray-800">Provider Details</h4>
+                            <button id="providerBookingModalClose" class="w-8 h-8 rounded-lg hover:bg-gray-100 text-gray-600">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                        <div class="p-5 space-y-5">
+                            <div class="flex items-start gap-4">
+                                <div id="providerModalAvatar" class="w-14 h-14 rounded-full bg-royal-100 text-royal-700 flex items-center justify-center font-bold text-lg">P</div>
+                                <div class="flex-1 min-w-0">
+                                    <p id="providerModalName" class="font-bold text-gray-900 text-lg">Provider</p>
+                                    <p id="providerModalSpecialization" class="text-sm text-gray-500">Specialization</p>
+                                    <div class="mt-2 text-sm text-gray-600 flex flex-wrap gap-3">
+                                        <span><i class="fas fa-star text-yellow-400 mr-1"></i><span id="providerModalRating">0</span></span>
+                                        <span><i class="fas fa-briefcase text-royal-500 mr-1"></i><span id="providerModalJobs">0</span> completed jobs</span>
+                                        <span><i class="fas fa-tag text-green-600 mr-1"></i><span id="providerModalRate">0</span>/hr</span>
+                                    </div>
+                                </div>
+                                <span id="providerModalStatus" class="px-2 py-1 bg-gray-100 text-gray-700 text-xs font-semibold rounded-full">Offline</span>
+                            </div>
+
+                            <div class="bg-gray-50 border border-gray-100 rounded-xl p-4">
+                                <p class="text-xs text-gray-500 mb-1">Service</p>
+                                <p id="providerModalService" class="font-semibold text-gray-800">Not available</p>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                <input id="providerModalDate" type="date" class="px-3 py-2 border border-gray-200 rounded-lg text-sm">
+                                <input id="providerModalTime" type="time" class="px-3 py-2 border border-gray-200 rounded-lg text-sm">
+                                <input id="providerModalAddress" type="text" placeholder="Service address" class="px-3 py-2 border border-gray-200 rounded-lg text-sm">
+                            </div>
+                            <div id="providerModalMessage" class="hidden text-sm px-3 py-2 rounded-lg border"></div>
+                        </div>
+                        <div class="px-5 py-4 border-t border-gray-100 bg-gray-50 flex items-center justify-end gap-3">
+                            <button id="providerModalViewDetailsBtn" class="px-4 py-2 border border-gray-200 text-gray-700 font-semibold rounded-lg hover:bg-white transition-colors">
+                                View Details
+                            </button>
+                            <button id="providerModalBookBtn" class="px-4 py-2 bg-royal-600 text-white font-semibold rounded-lg hover:bg-royal-700 transition-colors">
+                                Confirm Booking
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- Footer -->
+        <footer class="border-t border-gray-100 bg-white mt-8">
+            <div class="px-4 lg:px-8 py-6">
+                <div class="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-gray-500">
+                    <p>&copy; 2024 HouseAid. All rights reserved.</p>
+                    <div class="flex items-center gap-6">
+                        <a href="#" class="hover:text-royal-600 transition-colors">Privacy Policy</a>
+                        <a href="#" class="hover:text-royal-600 transition-colors">Terms of Service</a>
+                        <a href="#" class="hover:text-royal-600 transition-colors">Contact</a>
+                    </div>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            sidebar.classList.toggle('-translate-x-full');
+            overlay.classList.toggle('hidden');
+        }
+
+        function switchTab(tab) {
+            const activeBtn = document.getElementById('tab-active');
+            const pastBtn = document.getElementById('tab-past');
+            if (tab === 'active') {
+                activeBtn.classList.add('bg-white', 'text-gray-800', 'shadow-sm');
+                activeBtn.classList.remove('text-gray-500');
+                pastBtn.classList.remove('bg-white', 'text-gray-800', 'shadow-sm');
+                pastBtn.classList.add('text-gray-500');
+            } else {
+                pastBtn.classList.add('bg-white', 'text-gray-800', 'shadow-sm');
+                pastBtn.classList.remove('text-gray-500');
+                activeBtn.classList.remove('bg-white', 'text-gray-800', 'shadow-sm');
+                activeBtn.classList.add('text-gray-500');
+            }
+        }
+
+        function switchHistoryTab(tab) {
+            const activeBtn = document.getElementById('history-tab-active');
+            const pastBtn = document.getElementById('history-tab-past');
+            if (tab === 'active') {
+                activeBtn.classList.add('bg-white', 'text-gray-800', 'shadow-sm');
+                activeBtn.classList.remove('text-gray-500');
+                pastBtn.classList.remove('bg-white', 'text-gray-800', 'shadow-sm');
+                pastBtn.classList.add('text-gray-500');
+                loadRecentHistory('active');
+            } else {
+                pastBtn.classList.add('bg-white', 'text-gray-800', 'shadow-sm');
+                pastBtn.classList.remove('text-gray-500');
+                activeBtn.classList.remove('bg-white', 'text-gray-800', 'shadow-sm');
+                activeBtn.classList.add('text-gray-500');
+                loadRecentHistory('past');
+            }
+        }
+
+        window.addEventListener('resize', () => {
+            if (window.innerWidth >= 1024) {
+                document.getElementById('sidebar').classList.remove('-translate-x-full');
+                document.getElementById('sidebarOverlay').classList.add('hidden');
+            }
+        });
+
+        let currentSearchQuery = '';
+        let currentLocation = 'Mumbai, MH';
+        let popularServicesCache = [];
+        let providersCache = [];
+        let selectedProviderForBooking = null;
+        let providersRequestSeq = 0;
+        let servicesRequestSeq = 0;
+
+        function getCookie(name) {
+            const value = `; ${document.cookie}`;
+            const parts = value.split(`; ${name}=`);
+            if (parts.length === 2) return parts.pop().split(';').shift();
+            return '';
+        }
+
+        function updateLocationLabel(location) {
+            currentLocation = location;
+            const locationText = document.getElementById('locationText');
+            const providerStatus = document.getElementById('providers-status');
+            if (locationText) locationText.textContent = location;
+            if (providerStatus) providerStatus.textContent = `Real-time updates in ${location} | Tap to book instantly`;
+        }
+
+        function applyDashboardSearchFilter(query) {
+            const normalizedQuery = (query || '').trim().toLowerCase();
+            currentSearchQuery = normalizedQuery;
+
+            const serviceCards = document.querySelectorAll('.service-card');
+            serviceCards.forEach((card) => {
+                const text = card.textContent.toLowerCase();
+                card.style.display = (!normalizedQuery || text.includes(normalizedQuery)) ? '' : 'none';
+            });
+
+            const providerCards = document.querySelectorAll('#providers-list > div');
+            let visibleProviders = 0;
+            providerCards.forEach((card) => {
+                const text = card.textContent.toLowerCase();
+                const isVisible = !normalizedQuery || text.includes(normalizedQuery);
+                card.style.display = isVisible ? '' : 'none';
+                if (isVisible) visibleProviders += 1;
+            });
+
+            if (providerCards.length > 0) {
+                const providersList = document.getElementById('providers-list');
+                const emptyState = document.getElementById('providers-empty');
+                if (visibleProviders > 0) {
+                    providersList.style.display = 'grid';
+                    emptyState.style.display = 'none';
+                } else {
+                    providersList.style.display = 'none';
+                    emptyState.style.display = 'block';
+                }
+            }
+        }
+
+        function initDashboardSearch() {
+            const searchInput = document.getElementById('dashboard-search-input');
+            if (!searchInput) return;
+
+            searchInput.addEventListener('input', (event) => {
+                applyDashboardSearchFilter(event.target.value);
+            });
+        }
+
+        function initLocationSelector() {
+            const locationBtn = document.getElementById('locationBtn');
+            const locationMenu = document.getElementById('locationMenu');
+            const detectLocationBtn = document.getElementById('detectLocationBtn');
+            const locationSearchInput = document.getElementById('locationSearchInput');
+            const customLocationBtn = document.getElementById('customLocationBtn');
+            const locationSuggestions = document.getElementById('locationSuggestions');
+            if (!locationBtn || !locationMenu) return;
+            const citySuggestionsUrl = "{% url 'users:api_city_suggestions' %}";
+            let suggestionSeq = 0;
+            let suggestTimer = null;
+
+            const defaultCities = [
+                'Mumbai, MH',
+                'Delhi, DL',
+                'Bengaluru, KA',
+                'Pune, MH',
+                'Hyderabad, TS',
+                'Chennai, TN',
+                'Ahmedabad, GJ',
+                'Kolkata, WB',
+            ];
+
+            function getRecentCities() {
+                try {
+                    return JSON.parse(window.localStorage.getItem('houseaid_recent_locations') || '[]');
+                } catch (error) {
+                    return [];
+                }
+            }
+
+            function saveRecentCity(city) {
+                const cleaned = String(city || '').trim();
+                if (!cleaned) return;
+                const recent = getRecentCities().filter((item) => item.toLowerCase() !== cleaned.toLowerCase());
+                recent.unshift(cleaned);
+                window.localStorage.setItem('houseaid_recent_locations', JSON.stringify(recent.slice(0, 8)));
+            }
+
+            function applyLocation(city) {
+                const cleaned = String(city || '').trim();
+                if (!cleaned) return;
+                updateLocationLabel(cleaned);
+                window.localStorage.setItem('houseaid_location', cleaned);
+                saveRecentCity(cleaned);
+                locationMenu.classList.add('hidden');
+            }
+
+            function escapeHtml(value) {
+                return String(value || '')
+                    .replaceAll('&', '&amp;')
+                    .replaceAll('<', '&lt;')
+                    .replaceAll('>', '&gt;')
+                    .replaceAll('"', '&quot;')
+                    .replaceAll("'", '&#39;');
+            }
+
+            function buildSuggestionButton(city) {
+                const safe = escapeHtml(city);
+                return `<button class="location-option w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-lg" data-location="${safe}">${safe}</button>`;
+            }
+
+            async function fetchCitySuggestions(query, limit = 8) {
+                const requestId = ++suggestionSeq;
+                const url = `${citySuggestionsUrl}?q=${encodeURIComponent(query)}&limit=${limit}`;
+                try {
+                    const response = await fetch(url, {
+                        method: 'GET',
+                        cache: 'no-store',
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                    });
+                    const data = await response.json();
+                    if (requestId !== suggestionSeq) return [];
+                    if (!response.ok || data.success !== true || !Array.isArray(data.suggestions)) {
+                        return [];
+                    }
+                    return data.suggestions;
+                } catch (error) {
+                    return [];
+                }
+            }
+
+            async function renderLocationSuggestions(query = '') {
+                if (!locationSuggestions) return;
+                const normalized = query.trim().toLowerCase();
+                const remote = normalized ? await fetchCitySuggestions(query, 10) : [];
+                const merged = [...getRecentCities(), ...remote, ...defaultCities];
+                const unique = [];
+                const seen = new Set();
+                merged.forEach((city) => {
+                    const key = city.toLowerCase();
+                    if (!seen.has(key)) {
+                        seen.add(key);
+                        unique.push(city);
+                    }
+                });
+
+                const filtered = normalized
+                    ? unique.filter((city) => city.toLowerCase().includes(normalized))
+                    : unique;
+
+                locationSuggestions.innerHTML = filtered
+                    .slice(0, 8)
+                    .map(buildSuggestionButton)
+                    .join('');
+
+                locationSuggestions.querySelectorAll('.location-option').forEach((option) => {
+                    option.addEventListener('click', () => {
+                        applyLocation(option.dataset.location || '');
+                    });
+                });
+
+                if (customLocationBtn) {
+                    if (!normalized) {
+                        customLocationBtn.classList.add('hidden');
+                    } else {
+                        const exactMatch = unique.some((city) => city.toLowerCase() === normalized);
+                        if (exactMatch) {
+                            customLocationBtn.classList.add('hidden');
+                        } else {
+                            customLocationBtn.textContent = `Use "${query.trim()}"`;
+                            customLocationBtn.classList.remove('hidden');
+                        }
+                    }
+                }
+            }
+
+            const savedLocation = window.localStorage.getItem('houseaid_location');
+            if (savedLocation) {
+                updateLocationLabel(savedLocation);
+                saveRecentCity(savedLocation);
+            }
+
+            locationBtn.addEventListener('click', (event) => {
+                event.preventDefault();
+                locationMenu.classList.toggle('hidden');
+                if (!locationMenu.classList.contains('hidden')) {
+                    if (locationSearchInput) {
+                        locationSearchInput.value = '';
+                        locationSearchInput.focus();
+                    }
+                    renderLocationSuggestions('');
+                }
+            });
+
+            if (customLocationBtn) {
+                customLocationBtn.addEventListener('click', () => {
+                    if (!locationSearchInput) return;
+                    const city = locationSearchInput.value.trim();
+                    if (city) applyLocation(city);
+                });
+            }
+
+            if (locationSearchInput) {
+                locationSearchInput.addEventListener('input', (event) => {
+                    const query = event.target.value || '';
+                    window.clearTimeout(suggestTimer);
+                    suggestTimer = window.setTimeout(() => {
+                        renderLocationSuggestions(query);
+                    }, 180);
+                });
+                locationSearchInput.addEventListener('keydown', (event) => {
+                    if (event.key === 'Enter') {
+                        event.preventDefault();
+                        const city = locationSearchInput.value.trim();
+                        if (city) applyLocation(city);
+                    }
+                });
+            }
+
+            if (detectLocationBtn) {
+                detectLocationBtn.addEventListener('click', () => {
+                    if (!navigator.geolocation) {
+                        return;
+                    }
+
+                    navigator.geolocation.getCurrentPosition((position) => {
+                        const lat = position.coords.latitude.toFixed(3);
+                        const lng = position.coords.longitude.toFixed(3);
+                        const detected = `Lat ${lat}, Lng ${lng}`;
+                        applyLocation(detected);
+                    });
+                });
+            }
+
+            document.addEventListener('click', (event) => {
+                if (!locationBtn.contains(event.target) && !locationMenu.contains(event.target)) {
+                    locationMenu.classList.add('hidden');
+                }
+            });
+        }
+
+        function setDashboardNotificationDot(unreadCount) {
+            const notificationDot = document.getElementById('notificationDot');
+            if (!notificationDot) return;
+            notificationDot.style.display = (Number(unreadCount) || 0) > 0 ? 'block' : 'none';
+        }
+
+        async function loadDashboardNotificationSummary() {
+            try {
+                const response = await fetch("{% url 'users:api_dashboard_notifications' %}", {
+                    method: 'GET',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                });
+                const data = await response.json();
+                setDashboardNotificationDot(data.unread_count || 0);
+            } catch (error) {
+                console.error('Error loading notification summary:', error);
+                setDashboardNotificationDot(0);
+            }
+        }
+
+        async function markDashboardNotificationsRead() {
+            try {
+                // Remove the badge immediately for better realtime UX.
+                setDashboardNotificationDot(0);
+                const response = await fetch("{% url 'users:api_mark_dashboard_notifications_read' %}", {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': getCookie('csrftoken'),
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    keepalive: true
+                });
+                const data = await response.json();
+                if (data && typeof data.unread_count !== 'undefined') {
+                    setDashboardNotificationDot(data.unread_count);
+                }
+            } catch (error) {
+                console.error('Error marking notifications as read:', error);
+            }
+        }
+
+        // Real-time Active Booking Loading
+        async function loadActiveBooking() {
+            try {
+                const response = await fetch("{% url 'users:api_user_bookings' %}", {
+                    method: 'GET',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+
+                const data = await response.json();
+                const skeleton = document.getElementById('active-booking-skeleton');
+                const content = document.getElementById('active-booking-content');
+                const noBooking = document.getElementById('no-active-booking');
+
+                skeleton.style.display = 'none';
+
+                // Find active/pending booking
+                const activeBooking = data.bookings && data.bookings.find(
+                    b => b.status === 'pending' || b.status === 'accepted' || b.status === 'in_progress'
+                );
+
+                if (activeBooking) {
+                    // Update booking details
+                    document.getElementById('booking-service-title').textContent = activeBooking.service_title;
+                    document.getElementById('booking-id').textContent = `Booking ID: #HA-${activeBooking.id}`;
+                    document.getElementById('provider-name').textContent = activeBooking.provider.name;
+                    document.getElementById('provider-rating').textContent = `${activeBooking.provider.rating} (${Math.floor(Math.random() * 300 + 50)} reviews)`;
+                    document.getElementById('provider-avatar').textContent = activeBooking.provider.avatar_initials;
+
+                    const bookingDate = new Date(activeBooking.booking_date);
+                    const today = new Date();
+                    const isToday = bookingDate.toDateString() === today.toDateString();
+                    document.getElementById('booking-date-badge').textContent = isToday ? 'Today' : bookingDate.toLocaleDateString('en-IN');
+
+                    // Update status message based on booking status
+                    const statusMessages = {
+                        'pending': { title: 'Waiting for confirmation', message: 'Provider will confirm shortly', icon: 'fa-hourglass-start' },
+                        'accepted': { title: 'Provider assigned', message: 'Heading to your location soon', icon: 'fa-user-check' },
+                        'in_progress': { title: 'Service in progress', message: 'Provider is currently at your location', icon: 'fa-tools' }
+                    };
+                    const msg = statusMessages[activeBooking.status] || statusMessages['pending'];
+                    document.getElementById('status-title').textContent = msg.title;
+                    document.getElementById('status-message').textContent = msg.message;
+
+                    content.style.display = 'block';
+                    noBooking.style.display = 'none';
+                } else {
+                    content.style.display = 'none';
+                    noBooking.style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Error loading active booking:', error);
+                document.getElementById('active-booking-skeleton').style.display = 'none';
+                document.getElementById('no-active-booking').style.display = 'block';
+            }
+        }
+
+        // Real-time Recent History Loading
+        let currentHistoryTab = 'active';
+        async function loadRecentHistory(tab = 'active') {
+            currentHistoryTab = tab;
+            try {
+                let statusFilter = tab === 'active' ? 'pending' : 'completed';
+                const response = await fetch(`{% url 'users:api_user_bookings' %}?status=all`, {
+                    method: 'GET',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+
+                const data = await response.json();
+                const skeleton = document.getElementById('history-skeleton');
+                const content = document.getElementById('history-content');
+                const historyList = document.getElementById('history-list');
+                const emptyState = document.getElementById('history-empty');
+
+                skeleton.style.display = 'none';
+
+                // Filter bookings
+                let filteredBookings = data.bookings || [];
+                if (tab === 'active') {
+                    filteredBookings = filteredBookings.filter(
+                        b => b.status === 'pending' || b.status === 'accepted' || b.status === 'in_progress'
+                    );
+                } else {
+                    filteredBookings = filteredBookings.filter(b => b.status === 'completed');
+                }
+
+                if (filteredBookings.length > 0) {
+                    historyList.innerHTML = '';
+                    
+                    filteredBookings.slice(0, 5).forEach((booking, index) => {
+                        const serviceIcons = {
+                            'cleaning': 'fas fa-broom bg-blue-100 text-blue-600',
+                            'plumbing': 'fas fa-wrench bg-cyan-100 text-cyan-600',
+                            'painting': 'fas fa-paint-roller bg-orange-100 text-orange-600',
+                            'electrical': 'fas fa-bolt bg-yellow-100 text-yellow-600'
+                        };
+                        
+                        let icon = 'fas fa-tools bg-gray-100 text-gray-600';
+                        const serviceType = booking.service_title.toLowerCase();
+                        for (const [key, value] of Object.entries(serviceIcons)) {
+                            if (serviceType.includes(key)) {
+                                icon = value;
+                                break;
+                            }
+                        }
+
+                        const statusBadge = booking.status === 'completed' 
+                            ? '<span class="bg-green-100 text-green-700 text-xs font-medium px-2.5 py-1 rounded-full">Completed</span>'
+                            : '<span class="bg-yellow-100 text-yellow-700 text-xs font-medium px-2.5 py-1 rounded-full">In Progress</span>';
+
+                        const ratingUI = booking.status === 'completed'
+                            ? '<div class="ml-auto flex items-center gap-1 text-yellow-500"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i></div>'
+                            : '<button class="ml-auto px-4 py-1.5 bg-yellow-100 text-yellow-700 text-sm font-medium rounded-lg hover:bg-yellow-200 transition-colors flex items-center gap-1.5"><i class="fas fa-star text-xs"></i> Rate Now</button>';
+
+                        const divider = index < filteredBookings.length - 1 ? 'border-b border-gray-100' : '';
+
+                        const itemHTML = `
+                            <div class="p-5 ${divider} hover:bg-gray-50 transition-colors">
+                                <div class="flex items-start gap-4">
+                                    <div class="w-12 h-12 ${icon.split(' ').slice(1).join(' ')} rounded-xl flex items-center justify-center flex-shrink-0">
+                                        <i class="${icon.split(' ')[0]} text-xl"></i>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <div class="flex items-start justify-between gap-2 mb-1">
+                                            <h4 class="font-semibold text-gray-800">${booking.service_title}</h4>
+                                            ${statusBadge}
+                                        </div>
+                                        <p class="text-sm text-gray-500 mb-2">${new Date(booking.booking_date).toLocaleDateString('en-IN')} • ${booking.total_amount}</p>
+                                        <div class="flex items-center gap-3">
+                                            <div class="flex items-center gap-1.5">
+                                                <div class="w-6 h-6 bg-gray-200 rounded-full flex items-center justify-center text-xs font-medium">
+                                                    ${booking.provider.avatar_initials}
+                                                </div>
+                                                <span class="text-sm text-gray-600">${booking.provider.name}</span>
+                                            </div>
+                                            ${ratingUI}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                        historyList.innerHTML += itemHTML;
+                    });
+
+                    content.style.display = 'block';
+                    emptyState.style.display = 'none';
+                } else {
+                    content.style.display = 'none';
+                    emptyState.style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Error loading recent history:', error);
+                document.getElementById('history-skeleton').style.display = 'none';
+                document.getElementById('history-empty').style.display = 'block';
+            }
+        }
+
+        // Real-time Providers Loading
+        async function loadAvailableProviders() {
+            const requestSeq = ++providersRequestSeq;
+            try {
+                const response = await fetch("{% url 'users:api_available_providers' %}", {
+                    method: 'GET',
+                    cache: 'no-store',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+                const providersList = document.getElementById('providers-list');
+                const skeleton = document.getElementById('providers-skeleton');
+                const emptyState = document.getElementById('providers-empty');
+                let data = { providers: [] };
+
+                try {
+                    data = await response.json();
+                } catch (parseError) {
+                    data = { providers: [] };
+                }
+                if (requestSeq !== providersRequestSeq) return;
+
+                skeleton.style.display = 'none';
+
+                if (response.ok && data.providers && data.providers.length > 0) {
+                    providersList.innerHTML = '';
+                    providersCache = data.providers;
+                    
+                    data.providers.forEach(provider => {
+                        const statusBadge = provider.online_status 
+                            ? '<i class="fas fa-circle text-[6px]"></i> Online' 
+                            : '<i class="fas fa-circle-pause text-[6px]"></i> Offline';
+                        
+                        const statusColor = provider.online_status 
+                            ? 'bg-green-100 text-green-700' 
+                            : 'bg-gray-100 text-gray-600';
+
+                        const colorMap = {
+                            'blue': 'from-blue-400 to-blue-600',
+                            'purple': 'from-purple-400 to-purple-600',
+                            'orange': 'from-orange-400 to-orange-600',
+                            'green': 'from-green-400 to-green-600',
+                            'red': 'from-red-400 to-red-600',
+                            'pink': 'from-pink-400 to-pink-600',
+                            'indigo': 'from-indigo-400 to-indigo-600',
+                            'cyan': 'from-cyan-400 to-cyan-600'
+                        };
+
+                        const cardHTML = `
+                            <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 hover:shadow-lg transition-all">
+                                <div class="flex items-start justify-between mb-4">
+                                    <div class="flex-1">
+                                        <div class="w-12 h-12 bg-gradient-to-br ${colorMap[provider.avatar_color]} rounded-full flex items-center justify-center text-white font-bold mb-3">
+                                            ${provider.avatar_initials}
+                                        </div>
+                                        <h4 class="font-semibold text-gray-900">${provider.name}</h4>
+                                        <p class="text-xs text-gray-500">${provider.specialization}</p>
+                                    </div>
+                                    <span class="px-2 py-1 ${statusColor} text-[10px] font-bold rounded-full flex items-center gap-1">
+                                        ${statusBadge}
+                                    </span>
+                                </div>
+                                
+                                <div class="space-y-2 mb-4 pb-4 border-b border-gray-100">
+                                    <div class="flex items-center gap-2">
+                                        <i class="fas fa-star text-yellow-400 text-sm"></i>
+                                        <span class="font-semibold text-gray-900 text-sm">${provider.rating}</span>
+                                        <span class="text-gray-500 text-xs">(${provider.review_count} reviews)</span>
+                                    </div>
+                                    <div class="text-sm text-gray-600">
+                                        <span class="font-medium">${provider.hourly_rate}/hr</span> • <span class="text-green-600">${provider.completed_jobs}+ completed</span>
+                                    </div>
+                                </div>
+
+                                <div class="flex gap-2">
+                                    <button onclick='openBookingsBookModal(${provider.id}, ${provider.service_id || "null"})' class="flex-1 px-3 py-2 bg-royal-600 text-white text-sm font-semibold rounded-lg hover:bg-royal-700 transition-colors">
+                                        Book Now
+                                    </button>
+                                    <button onclick='goToProviderDetails(${provider.service_id || "null"}, ${provider.id})' class="px-3 py-2 border border-gray-200 text-gray-600 rounded-lg hover:border-gray-300 transition-colors" title="View Details">
+                                        <i class="fas fa-eye text-sm"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                        providersList.innerHTML += cardHTML;
+                    });
+
+                    providersList.style.display = 'grid';
+                    emptyState.style.display = 'none';
+                    applyDashboardSearchFilter(currentSearchQuery);
+                } else {
+                    providersCache = [];
+                    providersList.style.display = 'none';
+                    emptyState.style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Error loading providers:', error);
+                if (requestSeq !== providersRequestSeq) return;
+                providersCache = [];
+                const providersList = document.getElementById('providers-list');
+                const skeleton = document.getElementById('providers-skeleton');
+                const emptyState = document.getElementById('providers-empty');
+                if (skeleton) skeleton.style.display = 'none';
+                if (providersList && providersList.children.length > 0) {
+                    providersList.style.display = 'grid';
+                    if (emptyState) emptyState.style.display = 'none';
+                } else if (emptyState) {
+                    emptyState.style.display = 'block';
+                }
+            }
+        }
+
+        async function loadPopularServices() {
+            const requestSeq = ++servicesRequestSeq;
+            const list = document.getElementById('popular-services-list');
+            const skeleton = document.getElementById('popular-services-skeleton');
+            const emptyState = document.getElementById('popular-services-empty');
+            const expandedList = document.getElementById('popular-services-expanded-list');
+
+            function renderPopularServiceCards(services) {
+                list.innerHTML = '';
+                services.slice(0, 4).forEach((service) => {
+                    const iconClass = service.icon || 'fas fa-tools';
+                    const providerCount = Number(service.provider_count || 1);
+                    list.innerHTML += `
+                        <div class="service-card bg-white rounded-2xl p-5 shadow-sm hover:shadow-xl border border-gray-100">
+                            <a href="/services/${service.id}/" class="block text-center">
+                                <div class="w-16 h-16 mx-auto mb-4 bg-blue-50 rounded-2xl flex items-center justify-center">
+                                    <i class="${iconClass} text-2xl text-blue-600"></i>
+                                </div>
+                                <h4 class="font-semibold text-gray-800 mb-1">${service.title}</h4>
+                                <p class="text-xs text-gray-500">${providerCount}+ providers • ${service.base_price}</p>
+                            </a>
+                            <div class="mt-4 grid grid-cols-2 gap-2">
+                                <a href="{% url 'bookings:list' %}?open_book_modal=1&service_id=${service.id}" class="text-center px-3 py-2 bg-royal-600 text-white text-xs font-semibold rounded-lg hover:bg-royal-700 transition-colors">Book Now</a>
+                                <a href="/services/${service.id}/" class="text-center px-3 py-2 border border-gray-200 text-gray-700 text-xs font-semibold rounded-lg hover:bg-gray-50 transition-colors">View Details</a>
+                            </div>
+                        </div>
+                    `;
+                });
+                list.style.display = 'grid';
+                emptyState.style.display = 'none';
+                applyDashboardSearchFilter(currentSearchQuery);
+            }
+
+            function renderExpandedServiceCards(services) {
+                expandedList.innerHTML = '';
+                services.forEach((service) => {
+                    const iconClass = service.icon || 'fas fa-tools';
+                    const providerCount = Number(service.provider_count || 1);
+                    expandedList.innerHTML += `
+                        <div class="border border-gray-100 rounded-xl p-4 hover:border-royal-200 transition-colors">
+                            <div class="flex items-start gap-3 mb-3">
+                                <div class="w-10 h-10 bg-royal-50 rounded-lg flex items-center justify-center">
+                                    <i class="${iconClass} text-royal-600"></i>
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <p class="font-semibold text-gray-800 truncate">${service.title}</p>
+                                    <p class="text-xs text-gray-500">${service.category} • ${providerCount}+ providers</p>
+                                    <p class="text-xs text-gray-600 mt-1">From ${service.base_price}</p>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <a href="{% url 'bookings:list' %}?open_book_modal=1&service_id=${service.id}" class="text-center px-2 py-2 bg-royal-600 text-white text-xs font-semibold rounded-lg hover:bg-royal-700 transition-colors">Book</a>
+                                <a href="/services/${service.id}/" class="text-center px-2 py-2 border border-gray-200 text-gray-700 text-xs font-semibold rounded-lg hover:bg-gray-50 transition-colors">Details</a>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+
+            try {
+                const response = await fetch("{% url 'users:api_bookable_services' %}", {
+                    method: 'GET',
+                    cache: 'no-store',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+                let data = { services: [] };
+                try {
+                    data = await response.json();
+                } catch (parseError) {
+                    data = { services: [] };
+                }
+                if (requestSeq !== servicesRequestSeq) return;
+
+                skeleton.style.display = 'none';
+                if (response.ok && data.services && data.services.length > 0) {
+                    popularServicesCache = data.services;
+                    renderPopularServiceCards(data.services);
+                    renderExpandedServiceCards(popularServicesCache);
+                } else {
+                    if (popularServicesCache.length > 0) {
+                        renderPopularServiceCards(popularServicesCache);
+                        renderExpandedServiceCards(popularServicesCache);
+                    } else {
+                        list.style.display = 'none';
+                        expandedList.innerHTML = '';
+                        emptyState.style.display = 'block';
+                    }
+                }
+            } catch (error) {
+                if (requestSeq !== servicesRequestSeq) return;
+                skeleton.style.display = 'none';
+                if (popularServicesCache.length > 0) {
+                    renderPopularServiceCards(popularServicesCache);
+                    renderExpandedServiceCards(popularServicesCache);
+                } else {
+                    list.style.display = 'none';
+                    expandedList.innerHTML = '';
+                    emptyState.style.display = 'block';
+                }
+            }
+        }
+
+        function initPopularServicesViewAll() {
+            const viewAllBtn = document.getElementById('popularServicesViewAllBtn');
+            const closeBtn = document.getElementById('popularServicesCloseBtn');
+            const expanded = document.getElementById('popular-services-expanded');
+            if (!viewAllBtn || !closeBtn || !expanded) return;
+
+            viewAllBtn.addEventListener('click', () => {
+                expanded.style.display = 'block';
+                expanded.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+            closeBtn.addEventListener('click', () => {
+                expanded.style.display = 'none';
+            });
+        }
+
+        function goToProviderDetails(serviceId, providerId) {
+            if (!serviceId) {
+                alert('No active service found for this provider.');
+                return;
+            }
+            window.location.href = `/services/${serviceId}/?provider=${providerId}`;
+        }
+
+        function openBookingsBookModal(providerId, serviceId) {
+            if (!serviceId) {
+                alert('No active service found for this provider.');
+                return;
+            }
+            const params = new URLSearchParams({
+                open_book_modal: '1',
+                service_id: String(serviceId),
+                provider_id: String(providerId),
+            });
+            window.location.href = `{% url 'bookings:list' %}?${params.toString()}`;
+        }
+
+        function showProviderModalMessage(message, isError = false) {
+            const el = document.getElementById('providerModalMessage');
+            if (!el) return;
+            el.classList.remove('hidden', 'text-green-700', 'bg-green-50', 'border-green-200', 'text-red-700', 'bg-red-50', 'border-red-200');
+            el.classList.add(isError ? 'text-red-700' : 'text-green-700', isError ? 'bg-red-50' : 'bg-green-50', isError ? 'border-red-200' : 'border-green-200');
+            el.textContent = message;
+        }
+
+        function openProviderBookingModal(providerId) {
+            const provider = providersCache.find((item) => Number(item.id) === Number(providerId));
+            if (!provider) return;
+            selectedProviderForBooking = provider;
+            document.getElementById('providerModalAvatar').textContent = provider.avatar_initials || 'P';
+            document.getElementById('providerModalName').textContent = provider.name || 'Provider';
+            document.getElementById('providerModalSpecialization').textContent = provider.specialization || 'General Services';
+            document.getElementById('providerModalRating').textContent = `${provider.rating} (${provider.review_count} reviews)`;
+            document.getElementById('providerModalJobs').textContent = provider.completed_jobs || 0;
+            document.getElementById('providerModalRate').textContent = provider.hourly_rate || 0;
+            document.getElementById('providerModalService').textContent = provider.service_title || 'Service not available';
+
+            const statusEl = document.getElementById('providerModalStatus');
+            if (provider.online_status) {
+                statusEl.textContent = 'Online';
+                statusEl.className = 'px-2 py-1 bg-green-100 text-green-700 text-xs font-semibold rounded-full';
+            } else {
+                statusEl.textContent = 'Offline';
+                statusEl.className = 'px-2 py-1 bg-gray-100 text-gray-700 text-xs font-semibold rounded-full';
+            }
+
+            const now = new Date();
+            document.getElementById('providerModalDate').value = now.toISOString().split('T')[0];
+            document.getElementById('providerModalTime').value = `${String((now.getHours() + 1) % 24).padStart(2, '0')}:00`;
+            document.getElementById('providerModalAddress').value = '';
+
+            const msg = document.getElementById('providerModalMessage');
+            msg.classList.add('hidden');
+            msg.textContent = '';
+            document.getElementById('providerBookingModal').classList.remove('hidden');
+        }
+
+        function closeProviderBookingModal() {
+            const modal = document.getElementById('providerBookingModal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            selectedProviderForBooking = null;
+        }
+
+        async function confirmProviderBookingFromModal() {
+            if (!selectedProviderForBooking) return;
+            if (!selectedProviderForBooking.service_id) {
+                showProviderModalMessage('No active service found for this provider.', true);
+                return;
+            }
+            const address = (document.getElementById('providerModalAddress').value || '').trim();
+            if (!address) {
+                showProviderModalMessage('Please enter service address.', true);
+                return;
+            }
+            const bookingDate = document.getElementById('providerModalDate').value;
+            const bookingTime = document.getElementById('providerModalTime').value;
+            const payload = new URLSearchParams({
+                provider_id: selectedProviderForBooking.id,
+                booking_date: bookingDate,
+                booking_time: bookingTime,
+                address: address
+            });
+
+            try {
+                const response = await fetch(`/services/${selectedProviderForBooking.service_id}/book/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+                        'X-CSRFToken': getCookie('csrftoken'),
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: payload
+                });
+                const data = await response.json();
+                if (!response.ok || !data.success) {
+                    showProviderModalMessage(data.error || 'Booking failed.', true);
+                    return;
+                }
+                showProviderModalMessage(`Booking #HA-${data.booking.id} created successfully.`);
+                setTimeout(() => {
+                    closeProviderBookingModal();
+                    loadActiveBooking();
+                    loadRecentHistory(currentHistoryTab);
+                    loadAvailableProviders();
+                }, 600);
+            } catch (error) {
+                showProviderModalMessage('Booking request failed. Please try again.', true);
+            }
+        }
+
+        // Load all data on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            initDashboardSearch();
+            initLocationSelector();
+            initPopularServicesViewAll();
+            updateLocationLabel(window.localStorage.getItem('houseaid_location') || 'Mumbai, MH');
+
+            const bell = document.getElementById('notificationBell');
+            if (bell) {
+                bell.addEventListener('click', async (event) => {
+                    event.preventDefault();
+                    await markDashboardNotificationsRead();
+                    window.location.href = bell.href;
+                });
+            }
+
+            loadActiveBooking();
+            loadRecentHistory('active');
+            loadPopularServices();
+            loadAvailableProviders();
+            loadDashboardNotificationSummary();
+
+            const providerModalClose = document.getElementById('providerBookingModalClose');
+            const providerModalBook = document.getElementById('providerModalBookBtn');
+            const providerModalViewDetails = document.getElementById('providerModalViewDetailsBtn');
+            const providerModal = document.getElementById('providerBookingModal');
+
+            if (providerModalClose) providerModalClose.addEventListener('click', closeProviderBookingModal);
+            if (providerModalBook) providerModalBook.addEventListener('click', confirmProviderBookingFromModal);
+            if (providerModalViewDetails) {
+                providerModalViewDetails.addEventListener('click', () => {
+                    if (!selectedProviderForBooking) return;
+                    goToProviderDetails(selectedProviderForBooking.service_id, selectedProviderForBooking.id);
+                });
+            }
+            if (providerModal) {
+                providerModal.addEventListener('click', (event) => {
+                    if (event.target === providerModal) closeProviderBookingModal();
+                });
+            }
+        });
+
+        // Refresh all data every 30 seconds
+        setInterval(() => {
+            loadActiveBooking();
+            loadRecentHistory(currentHistoryTab);
+            loadAvailableProviders();
+            loadDashboardNotificationSummary();
+        }, 30000);
+
+        // Keep available services list fresher for realtime availability changes.
+        setInterval(() => {
+            loadPopularServices();
+        }, 10000);
+
+        // Refresh immediately when user returns to tab
+        document.addEventListener('visibilitychange', function() {
+            if (!document.hidden) {
+                loadActiveBooking();
+                loadRecentHistory(currentHistoryTab);
+                loadPopularServices();
+                loadAvailableProviders();
+                loadDashboardNotificationSummary();
+            }
+        });
+    </script>
+</body>
+
+</html>
+

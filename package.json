@@ -1,0 +1,16 @@
+{
+  "name": "houseaid",
+  "version": "1.0.0",
+  "description": "A comprehensive Progressive Web Application (PWA) connecting household service seekers with professional service providers.",
+  "main": "tailwind.config.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "tailwindcss": "^3.4.1"
+  }
+}

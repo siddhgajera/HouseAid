@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reviews & Ratings | HouseAid</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { 'sans': ['Inter', 'sans-serif'] },
+                    colors: {
+                        'royal': {
+                            50: '#eff6ff', 100: '#dbeafe', 200: '#bfdbfe', 300: '#93c5fd',
+                            400: '#60a5fa', 500: '#3b82f6', 600: '#2563eb', 700: '#1d4ed8',
+                            800: '#1e40af', 900: '#1e3a8a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+
+<body class="bg-gray-50 font-sans antialiased min-h-screen lg:flex">
+
+    <!-- Sidebar Placeholder -->
+    <aside class="w-64 bg-white shadow-xl h-screen sticky top-0 hidden lg:flex flex-col">
+        <div class="px-6 py-8 border-b border-gray-100">
+            <h1 class="text-2xl font-bold text-gray-800">HouseAid</h1>
+            <p class="text-[10px] uppercase font-bold text-gray-500 tracking-wider">Provider Console</p>
+        </div>
+        <nav class="p-4 space-y-2 flex-1">
+            <a href="{% url 'provider:dashboard' %}"
+                class="flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-50 rounded-xl transition-all">
+                <i class="fas fa-th-large w-5"></i> Dashboard
+            </a>
+            <a href="{% url 'provider:booking_list' %}"
+                class="flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-50 rounded-xl transition-all">
+                <i class="fas fa-calendar-check w-5"></i> All Bookings
+            </a>
+            <a href="{% url 'provider:services' %}"
+                class="flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-50 rounded-xl transition-all">
+                <i class="fas fa-list w-5"></i> My Services
+            </a>
+            <a href="{% url 'provider:earnings' %}"
+                class="flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-50 rounded-xl transition-all">
+                <i class="fas fa-wallet w-5"></i> Earnings
+            </a>
+            <a href="{% url 'provider:settings' %}"
+                class="flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-50 rounded-xl transition-all">
+                <i class="fas fa-cog w-5"></i> Settings
+            </a>
+        </nav>
+    </aside>
+
+    <main class="flex-1 p-4 lg:p-12">
+        <div class="mb-10">
+            <h2 class="text-3xl font-bold text-gray-900">Reputation & Reviews</h2>
+            <p class="text-gray-500">See what customers are saying about your work.</p>
+        </div>
+
+        <div class="grid lg:grid-cols-4 gap-8 mb-12">
+            <div class="bg-white p-8 rounded-3xl shadow-sm border border-gray-100 text-center">
+                <p class="text-gray-500 font-bold text-xs uppercase tracking-widest mb-2">Average Rating</p>
+                <p class="text-5xl font-black text-gray-900 mb-4">{{ average_rating }}</p>
+                <div class="flex items-center justify-center gap-1 text-yellow-500 text-xl">
+                    <i class="fas fa-star"></i>
+                    <i class="fas fa-star"></i>
+                    <i class="fas fa-star"></i>
+                    <i class="fas fa-star"></i>
+                    <i class="fas fa-star-half-alt"></i>
+                </div>
+                <p class="text-gray-400 text-sm mt-4">Based on {{ total_reviews }} reviews</p>
+            </div>
+
+            <div class="lg:col-span-3 bg-white p-8 rounded-3xl shadow-sm border border-gray-100">
+                <h3 class="font-bold text-gray-800 mb-6">Rating Distribution</h3>
+                <div class="space-y-4">
+                    {% for row in distribution_rows %}
+                    <div class="flex items-center gap-4">
+                        <span class="text-sm font-bold text-gray-600 w-4">{{ row.rating }}</span>
+                        <div class="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
+                            <div class="h-full bg-emerald-500" style="width: {{ row.percent }}%"></div>
+                        </div>
+                        <span class="text-xs text-gray-400 w-16 text-right">{{ row.percent }}%</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="space-y-6">
+            {% for review in reviews %}
+            <div class="bg-white p-8 rounded-3xl border border-gray-100 shadow-sm relative group overflow-hidden">
+                <div class="flex items-start justify-between mb-6">
+                    <div class="flex items-center gap-4">
+                        <div
+                            class="w-12 h-12 bg-royal-100 rounded-2xl flex items-center justify-center font-black text-royal-700">
+                            {{ review.customer.username.0|upper }}
+                        </div>
+                        <div>
+                            <p class="font-bold text-gray-900">{{ review.customer.get_full_name|default:review.customer.username }}</p>
+                            <p class="text-xs text-gray-400">{{ review.created_at|date:"M d, Y" }}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1 text-yellow-500 font-bold">
+                        <i class="fas fa-star"></i>
+                        <span>{{ review.rating }}.0</span>
+                    </div>
+                </div>
+                <p class="text-gray-600 leading-relaxed">{{ review.comment }}</p>
+                <div class="mt-6 pt-6 border-t border-gray-50 flex items-center gap-2">
+                    <span class="text-[10px] font-black text-gray-400 uppercase tracking-widest">Job #HA-{{ review.booking.id }}</span>
+                    <span class="w-1 h-1 bg-gray-200 rounded-full"></span>
+                    <span class="text-[10px] font-bold text-royal-600">{{ review.booking.service.title }}</span>
+                </div>
+            </div>
+            {% empty %}
+            <div class="py-20 text-center bg-white rounded-3xl border border-dashed border-gray-200">
+                <i class="far fa-smile text-5xl text-gray-200 mb-4"></i>
+                <h3 class="font-bold text-gray-900">No reviews yet</h3>
+                <p class="text-gray-500">Collect ratings from customers after completing your jobs.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </main>
+
+</body>
+
+</html>

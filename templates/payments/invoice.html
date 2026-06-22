@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoice | HouseAid</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50">
+    <div class="max-w-3xl mx-auto px-4 py-10">
+        <h1 class="text-2xl font-bold text-gray-900">Invoice - Booking #{{ booking.id }}</h1>
+        <p class="text-gray-600 mt-1">{{ booking.service.title }}</p>
+        <div class="mt-6 bg-white rounded-2xl border border-gray-100 p-6">
+            <div class="flex justify-between text-sm mb-2"><span class="text-gray-500">Customer</span><span>{{ booking.customer.get_full_name|default:booking.customer.username }}</span></div>
+            <div class="flex justify-between text-sm mb-2"><span class="text-gray-500">Provider</span><span>{{ booking.provider.business_name }}</span></div>
+            <div class="flex justify-between text-sm mb-2"><span class="text-gray-500">Date</span><span>{{ booking.booking_date }}</span></div>
+            <div class="flex justify-between text-sm pt-3 mt-3 border-t border-gray-200"><span class="font-semibold">Amount</span><span class="font-bold">₹{{ booking.total_amount|floatformat:2 }}</span></div>
+        </div>
+        <div class="mt-4">
+            <a href="{% url 'bookings:download_receipt' booking.id %}" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">Download Receipt</a>
+        </div>
+    </div>
+</body>
+</html>

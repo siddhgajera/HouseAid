@@ -1,0 +1,139 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Financial Management | HouseAid Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { 'sans': ['Inter', 'sans-serif'] },
+                    colors: {
+                        'royal': {
+                            50: '#eff6ff', 100: '#dbeafe', 200: '#bfdbfe', 300: '#93c5fd',
+                            400: '#60a5fa', 500: '#3b82f6', 600: '#2563eb', 700: '#1d4ed8',
+                            800: '#1e40af', 900: '#1e3a8a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+
+<body class="bg-[#f8fafc] font-sans antialiased min-h-screen lg:flex">
+    <!-- Sidebar -->
+    <aside class="w-72 bg-white border-r border-gray-100 h-screen sticky top-0 hidden lg:flex flex-col shadow-sm">
+        <div class="p-8">
+            <div class="flex items-center gap-3 mb-10">
+                <div class="w-10 h-10 bg-royal-600 rounded-xl flex items-center justify-center text-white">
+                    <i class="fas fa-hammer text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-gray-900 tracking-tight">HouseAid</h1>
+                    <p class="text-[10px] uppercase font-black text-royal-600 tracking-widest">Admin Console</p>
+                </div>
+            </div>
+            <nav class="space-y-1">
+                <a href="{% url 'admin_dashboard:dashboard' %}"
+                    class="flex items-center gap-3 px-4 py-3 text-gray-500 hover:bg-gray-50 rounded-xl transition-all">
+                    <i class="fas fa-chart-line w-5"></i> Dashboard
+                </a>
+                <a href="{% url 'admin_dashboard:user_management' %}"
+                    class="flex items-center gap-3 px-4 py-3 text-gray-500 hover:bg-gray-50 rounded-xl transition-all">
+                    <i class="fas fa-users w-5"></i> Users
+                </a>
+                <a href="{% url 'admin_dashboard:provider_management' %}"
+                    class="flex items-center gap-3 px-4 py-3 text-gray-500 hover:bg-gray-50 rounded-xl transition-all">
+                    <i class="fas fa-briefcase w-5"></i> Providers
+                </a>
+                <a href="{% url 'admin_dashboard:booking_management' %}"
+                    class="flex items-center gap-3 px-4 py-3 text-gray-500 hover:bg-gray-50 rounded-xl transition-all">
+                    <i class="fas fa-calendar-alt w-5"></i> Bookings
+                </a>
+                
+            </nav>
+        </div>
+    </aside>
+
+    <main class="flex-1 p-8">
+        <div class="max-w-[1200px] mx-auto">
+            <div class="mb-10">
+                <h2 class="text-3xl font-black text-gray-900">Financial Insights</h2>
+                <p class="text-gray-500">Track platform revenue, commissions, and payouts.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
+                <div
+                    class="bg-gradient-to-br from-royal-600 to-royal-800 rounded-[2.5rem] p-10 text-white shadow-xl shadow-royal-600/20">
+                    <p class="text-[10px] uppercase font-black tracking-[0.2em] opacity-60 mb-2">Total Platform Revenue
+                    </p>
+                    <h3 class="text-5xl font-black mb-8">â‚¹{{ total_revenue }}</h3>
+                    <div class="flex items-center gap-2 text-green-300 font-bold">
+                        <i class="fas fa-arrow-up"></i>
+                        <span>+14.2% from last month</span>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-[2.5rem] p-10 border border-gray-100 shadow-sm relative overflow-hidden">
+                    <div class="absolute -right-10 -top-10 w-40 h-40 bg-amber-50 rounded-full blur-3xl opacity-50">
+                    </div>
+                    <p class="text-[10px] uppercase font-black tracking-[0.2em] text-gray-400 mb-2">Platform Commission
+                        (10%)</p>
+                    <h3 class="text-5xl font-black text-gray-900 mb-8">â‚¹{{ total_commission|floatformat:2 }}</h3>
+                    <div class="flex items-center gap-4">
+                        <button
+                            class="px-6 py-2 bg-gray-900 text-white text-xs font-black rounded-xl hover:bg-gray-800 transition-all">Download
+                            PDF Statement</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-[2.5rem] border border-gray-100 shadow-sm overflow-hidden">
+                <div class="px-8 py-6 border-b border-gray-50">
+                    <h3 class="font-bold text-gray-900">Recent Transactions</h3>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm text-gray-600">
+                        <thead class="bg-gray-50 text-gray-400">
+                            <tr>
+                                <th class="px-8 py-4 uppercase text-[10px] tracking-widest font-black">Transaction ID
+                                </th>
+                                <th class="px-8 py-4 uppercase text-[10px] tracking-widest font-black">Provider</th>
+                                <th class="px-8 py-4 uppercase text-[10px] tracking-widest font-black">Amount</th>
+                                <th class="px-8 py-4 uppercase text-[10px] tracking-widest font-black">Commission</th>
+                                <th class="px-8 py-4 uppercase text-[10px] tracking-widest font-black text-right">Net
+                                    Payout</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-50">
+                            {% for booking in bookings %}
+                            <tr class="hover:bg-gray-50/50 transition-colors">
+                                <td class="px-8 py-6 font-bold text-gray-900">#TXN-{{ booking.id }}842</td>
+                                <td class="px-8 py-6">{{ booking.provider.business_name }}</td>
+                                <td class="px-8 py-6">â‚¹{{ booking.total_amount }}</td>
+                                <td class="px-8 py-6 text-red-500 font-medium">-â‚¹{{ booking.total_amount|floatformat:2
+                                    }}</td>
+                                <td class="px-8 py-6 text-right font-black text-green-600">â‚¹{{ booking.total_amount }}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="5" class="px-8 py-20 text-center text-gray-400">No transactions recorded
+                                    yet.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+</body>
+
+</html>

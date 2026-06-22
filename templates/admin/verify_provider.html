@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verify Documents | HouseAid Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body class="bg-[#f8fafc] font-sans antialiased min-h-screen">
+    <div class="max-w-[1000px] mx-auto p-8">
+        <a href="{% url 'admin_dashboard:provider_management' %}"
+            class="inline-flex items-center gap-2 text-gray-500 hover:text-royal-600 font-bold mb-8 transition-colors">
+            <i class="fas fa-chevron-left"></i> Back to Providers
+        </a>
+
+        <div class="bg-white rounded-[2.5rem] p-10 shadow-sm border border-gray-100">
+            <div class="flex items-start justify-between mb-12">
+                <div>
+                    <h2 class="text-4xl font-black text-gray-900 leading-tight">Review Documents</h2>
+                    <p class="text-gray-500 mt-2">Verify business credentials for <span
+                            class="text-royal-600 font-bold">{{ provider.business_name }}</span></p>
+                </div>
+                {% if provider.is_verified %}
+                <span
+                    class="px-6 py-2 bg-green-100 text-green-700 rounded-full text-xs font-black uppercase tracking-widest">Verified</span>
+                {% else %}
+                <span
+                    class="px-6 py-2 bg-amber-100 text-amber-700 rounded-full text-xs font-black uppercase tracking-widest">Pending
+                    Verification</span>
+                {% endif %}
+            </div>
+
+            {% if messages %}
+            <div class="space-y-3 mb-8">
+                {% for message in messages %}
+                <div class="rounded-2xl border px-4 py-3 text-sm font-semibold {% if 'error' in message.tags %}border-red-200 bg-red-50 text-red-700{% elif 'success' in message.tags %}border-green-200 bg-green-50 text-green-700{% else %}border-blue-200 bg-blue-50 text-blue-700{% endif %}">
+                    {{ message }}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <div class="mb-6">
+                <h3 class="text-lg font-black text-gray-900 mb-2">Provider KYC Uploads</h3>
+                <p class="text-sm text-gray-500">Required: Aadhaar, PAN, and Live Selfie.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
+                {% for doc in provider_documents %}
+                <div class="relative group">
+                    <div
+                        class="aspect-video bg-gray-50 rounded-3xl border-2 border-dashed border-gray-200 overflow-hidden flex items-center justify-center p-4">
+                        {% if doc.document_file.url|lower|slice:"-4:" == ".pdf" %}
+                        <div class="text-center">
+                            <i class="fas fa-file-pdf text-4xl text-red-500 mb-2"></i>
+                            <p class="text-[10px] font-black uppercase tracking-widest text-gray-400">PDF Document</p>
+                        </div>
+                        {% else %}
+                        <img src="{{ doc.document_file.url }}" class="w-full h-full object-contain">
+                        {% endif %}
+
+                        <a href="{{ doc.document_file.url }}" target="_blank"
+                            class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-all flex items-center justify-center backdrop-blur-sm">
+                            <span class="px-6 py-3 bg-white text-gray-900 font-black rounded-2xl shadow-xl">View
+                                Original</span>
+                        </a>
+                    </div>
+                    <div class="mt-4 flex items-center justify-between px-2">
+                        <p class="text-sm font-bold text-gray-800">{{ doc.get_document_type_display }}</p>
+                        {% if doc.is_verified %}
+                        <i class="fas fa-check-circle text-green-500"></i>
+                        {% endif %}
+                    </div>
+                </div>
+                {% empty %}
+                <div class="col-span-2 py-20 text-center bg-gray-50 rounded-3xl border-2 border-dashed border-gray-200">
+                    <p class="text-gray-400 font-bold">No KYC files uploaded by this provider yet.</p>
+                </div>
+                {% endfor %}
+            </div>
+
+            {% if documents %}
+            <div class="mb-6">
+                <h3 class="text-lg font-black text-gray-900 mb-2">Legacy Core Documents</h3>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
+                {% for doc in documents %}
+                <div class="relative group">
+                    <div class="aspect-video bg-gray-50 rounded-3xl border-2 border-dashed border-gray-200 overflow-hidden flex items-center justify-center p-4">
+                        {% if doc.file.url|lower|slice:"-4:" == ".pdf" %}
+                        <div class="text-center">
+                            <i class="fas fa-file-pdf text-4xl text-red-500 mb-2"></i>
+                            <p class="text-[10px] font-black uppercase tracking-widest text-gray-400">PDF Document</p>
+                        </div>
+                        {% else %}
+                        <img src="{{ doc.file.url }}" class="w-full h-full object-contain">
+                        {% endif %}
+                        <a href="{{ doc.file.url }}" target="_blank" class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-all flex items-center justify-center backdrop-blur-sm">
+                            <span class="px-6 py-3 bg-white text-gray-900 font-black rounded-2xl shadow-xl">View Original</span>
+                        </a>
+                    </div>
+                    <div class="mt-4 flex items-center justify-between px-2">
+                        <p class="text-sm font-bold text-gray-800">{{ doc.get_document_type_display }}</p>
+                        {% if doc.is_verified %}<i class="fas fa-check-circle text-green-500"></i>{% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <div class="pt-10 border-t border-gray-100 flex gap-4">
+                <form action="{% url 'admin_dashboard:verify_provider' provider.id %}" method="POST" class="flex-1">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="verify">
+                    <button type="submit"
+                        class="w-full py-5 bg-green-600 text-white font-black rounded-3xl hover:bg-green-700 transition-all shadow-xl shadow-green-600/20 flex items-center justify-center gap-3">
+                        <i class="fas fa-check-double text-xl"></i>
+                        Approve & Verify Provider
+                    </button>
+                </form>
+                <form action="{% url 'admin_dashboard:verify_provider' provider.id %}" method="POST" class="flex-1">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="reject">
+                    <button type="submit"
+                        class="w-full py-5 bg-white border-2 border-red-100 text-red-500 font-black rounded-3xl hover:bg-red-50 transition-all flex items-center justify-center gap-3">
+                        <i class="fas fa-times-circle text-xl"></i>
+                        Reject Documents
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</body>
+
+</html>

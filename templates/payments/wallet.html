@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Wallet | HouseAid</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { 'sans': ['Inter', 'sans-serif'] },
+                    colors: {
+                        'royal': {
+                            50: '#eff6ff', 100: '#dbeafe', 200: '#bfdbfe', 300: '#93c5fd',
+                            400: '#60a5fa', 500: '#3b82f6', 600: '#2563eb', 700: '#1d4ed8',
+                            800: '#1e40af', 900: '#1e3a8a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .sidebar-link { transition: all 0.2s ease; }
+        .wallet-card { background: linear-gradient(135deg, #1d4ed8 0%, #1e3a8a 100%); position: relative; overflow: hidden; }
+        .wallet-card::before { content: ''; position: absolute; top: -20%; right: -10%; width: 300px; height: 300px; background: rgba(255, 255, 255, 0.05); border-radius: 50%; }
+        .sidebar-overlay { transition: opacity 0.3s ease; }
+        .sidebar-mobile { transition: transform 0.3s ease; }
+        .transaction-item { transition: all 0.2s ease; }
+        .transaction-item:hover { background-color: #f9fafb; }
+    </style>
+</head>
+
+<body class="bg-gray-50 font-sans antialiased">
+
+    <div id="sidebarOverlay" class="sidebar-overlay fixed inset-0 bg-black/50 z-40 hidden lg:hidden" onclick="toggleSidebar()"></div>
+
+    <aside id="sidebar" class="sidebar-mobile fixed top-0 left-0 z-50 h-screen w-64 bg-white shadow-xl transform -translate-x-full lg:translate-x-0 overflow-y-auto">
+        <div class="flex items-center gap-3 px-6 py-5 border-b border-gray-100">
+            <div class="w-10 h-10 bg-gradient-to-br from-royal-600 to-royal-700 rounded-xl flex items-center justify-center shadow-lg shadow-royal-600/30">
+                <i class="fas fa-home text-white text-lg"></i>
+            </div>
+            <div>
+                <h1 class="text-xl font-bold text-gray-800">HouseAid</h1>
+                <p class="text-xs text-gray-500">Home Services</p>
+            </div>
+            <button onclick="toggleSidebar()" class="ml-auto lg:hidden text-gray-400 hover:text-gray-600"><i class="fas fa-times text-xl"></i></button>
+        </div>
+
+        <a href="{% url 'users:profile' %}" class="block px-6 py-4 border-b border-gray-100 hover:bg-gray-50 transition-colors">
+            <div class="flex items-center gap-3">
+                {% if user.socialaccount_set.all.0.get_avatar_url %}
+                <img src="{{ user.socialaccount_set.all.0.get_avatar_url }}" alt="Profile" class="w-11 h-11 rounded-full object-cover">
+                {% else %}
+                {% with i1=user.first_name.0|upper i2=user.last_name.0|upper %}
+                <div class="w-11 h-11 bg-gradient-to-br from-royal-100 to-royal-200 rounded-full flex items-center justify-center">
+                    <span class="text-royal-700 font-semibold text-sm">{{ i1 }}{{ i2 }}</span>
+                </div>
+                {% endwith %}
+                {% endif %}
+                <div class="flex-1 min-w-0">
+                    <p class="font-semibold text-gray-800 truncate">{{ user.first_name }} {{ user.last_name }}</p>
+                    <p class="text-xs text-gray-500 truncate">{{ user.email }}</p>
+                </div>
+            </div>
+        </a>
+
+        <nav class="px-4 py-4 space-y-1">
+            <a href="{% url 'users:dashboard' %}" class="sidebar-link flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-50 hover:text-gray-800 rounded-xl font-medium"><i class="fas fa-th-large w-5 text-center"></i><span>Dashboard</span></a>
+            <a href="{% url 'users:profile' %}" class="sidebar-link flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-50 hover:text-gray-800 rounded-xl"><i class="fas fa-user w-5 text-center"></i><span>My Profile</span></a>
+            <a href="{% url 'bookings:list' %}" class="sidebar-link flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-50 hover:text-gray-800 rounded-xl"><i class="fas fa-calendar-check w-5 text-center"></i><span>My Bookings</span></a>
+            <a href="{% url 'notifications:list' %}" class="sidebar-link flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-50 hover:text-gray-800 rounded-xl"><i class="fas fa-bell w-5 text-center"></i><span>Notifications</span></a>
+            <a href="{% url 'payments:wallet' %}" class="sidebar-link flex items-center gap-3 px-4 py-3 bg-royal-50 text-royal-700 rounded-xl"><i class="fas fa-wallet w-5 text-center"></i><span>Wallet</span></a>
+            <div class="pt-4 border-t border-gray-100 mt-4">
+                <a href="{% url 'users:settings' %}" class="sidebar-link flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-50 hover:text-gray-800 rounded-xl"><i class="fas fa-cog w-5 text-center"></i><span>Settings</span></a>
+                <a href="{% url 'support:help' %}" class="sidebar-link flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-50 hover:text-gray-800 rounded-xl"><i class="fas fa-life-ring w-5 text-center"></i><span>Help & Support</span></a>
+                <a href="{% url 'users:logout' %}" class="sidebar-link flex items-center gap-3 px-4 py-3 text-red-500 hover:bg-red-50 rounded-xl"><i class="fas fa-sign-out-alt w-5 text-center"></i><span>Logout</span></a>
+            </div>
+        </nav>
+    </aside>
+
+    <div class="lg:ml-64 min-h-screen">
+        <header class="sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-gray-100">
+            <div class="flex items-center gap-4 px-4 lg:px-8 py-4">
+                <button onclick="toggleSidebar()" class="lg:hidden p-2 text-gray-600 hover:bg-gray-100 rounded-xl"><i class="fas fa-bars text-xl"></i></button>
+                <div class="flex-1"><h2 class="text-xl font-bold text-gray-800">My Wallet</h2></div>
+                <div class="flex items-center gap-3">
+                    <button id="addMoneyBtn" class="flex items-center gap-2 px-4 py-2 bg-royal-600 text-white font-semibold rounded-xl hover:bg-royal-700 transition-colors shadow-lg shadow-royal-600/20">
+                        <i class="fas fa-plus"></i><span class="hidden sm:inline">Add Money</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="p-4 lg:p-8 max-w-6xl">
+            <div class="grid lg:grid-cols-3 gap-8">
+                <div class="lg:col-span-1 space-y-6">
+                    <div class="wallet-card rounded-3xl p-8 text-white shadow-2xl shadow-royal-900/20">
+                        <div class="flex justify-between items-start mb-10">
+                            <div>
+                                <p class="text-royal-100 text-sm font-medium mb-1">Total Balance</p>
+                                <h3 id="wallet-balance" class="text-4xl font-bold">&#8377;0.00</h3>
+                            </div>
+                            <div class="w-12 h-12 bg-white/10 rounded-2xl flex items-center justify-center backdrop-blur-sm"><i class="fas fa-wallet text-2xl"></i></div>
+                        </div>
+                        <div class="flex items-center gap-4 mt-auto">
+                            <div class="flex-1">
+                                <p class="text-royal-100 text-xs mb-1 uppercase tracking-wider">Account ID</p>
+                                <p id="wallet-account-id" class="text-sm font-mono">**** 0000</p>
+                            </div>
+                            <img src="https://upload.wikimedia.org/wikipedia/commons/2/2a/Mastercard-logo.svg" class="h-8 opacity-80" alt="Mastercard">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-3">
+                        <button id="withdrawMoneyBtn" class="p-4 bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-shadow text-center">
+                            <i class="fas fa-university text-royal-600 mb-2"></i><p class="text-xs font-semibold text-gray-700">Withdraw</p>
+                        </button>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 space-y-3">
+                        <div class="flex items-center justify-between text-sm"><span class="text-gray-500">Added</span><span id="wallet-total-added" class="font-semibold text-green-600">&#8377;0.00</span></div>
+                        <div class="flex items-center justify-between text-sm"><span class="text-gray-500">Spent</span><span id="wallet-total-spent" class="font-semibold text-red-600">&#8377;0.00</span></div>
+                        <div class="flex items-center justify-between text-sm"><span class="text-gray-500">Refunds</span><span id="wallet-total-refunds" class="font-semibold text-royal-600">&#8377;0.00</span></div>
+                        <div class="flex items-center justify-between text-sm"><span class="text-gray-500">Withdrawn</span><span id="wallet-total-withdrawn" class="font-semibold text-orange-600">&#8377;0.00</span></div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+                        <div class="flex items-center justify-between mb-4">
+                            <h4 class="font-bold text-gray-800">Payment Methods</h4>
+                            <button id="addMethodBtn" class="text-royal-600 text-sm font-semibold hover:underline">Add New</button>
+                        </div>
+                        <div id="payment-methods-list" class="space-y-3">
+                            <p class="text-sm text-gray-500">Loading methods...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-2">
+                    <div class="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
+                        <div class="p-6 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <h4 class="font-bold text-gray-800 text-lg">Transaction History</h4>
+                            <div class="flex gap-2">
+                                <select id="transaction-filter" class="px-4 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none">
+                                    <option value="all">All Transactions</option>
+                                    <option value="added_money">Added Money</option>
+                                    <option value="refund">Refunds</option>
+                                    <option value="service_payment">Service Payments</option>
+                                    <option value="withdrawal">Withdrawals</option>
+                                </select>
+                                <button id="download-transactions" class="p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-gray-600"><i class="fas fa-download"></i></button>
+                            </div>
+                        </div>
+
+                        <div id="transactions-list" class="p-2">
+                            <div class="transaction-item flex items-center gap-4 p-4 rounded-2xl">
+                                <div class="w-12 h-12 bg-gray-100 rounded-xl flex items-center justify-center flex-shrink-0"><i class="fas fa-sync-alt text-gray-500"></i></div>
+                                <div class="flex-1 min-w-0"><h5 class="font-bold text-gray-800 truncate">Loading transactions...</h5></div>
+                            </div>
+                        </div>
+
+                        <button id="view-all-transactions" class="w-full p-4 text-sm font-semibold text-royal-600 bg-gray-50 hover:bg-gray-100 transition-colors border-t border-gray-100">View All Transactions</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            sidebar.classList.toggle('-translate-x-full');
+            overlay.classList.toggle('hidden');
+        }
+
+        window.addEventListener('resize', () => {
+            if (window.innerWidth >= 1024) {
+                document.getElementById('sidebar').classList.remove('-translate-x-full');
+                document.getElementById('sidebarOverlay').classList.add('hidden');
+            }
+        });
+
+        function getCookie(name) {
+            const value = `; ${document.cookie}`;
+            const parts = value.split(`; ${name}=`);
+            if (parts.length === 2) return parts.pop().split(';').shift();
+            return '';
+        }
+
+        function formatAmount(value) {
+            return `\u20B9${Number(value || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        }
+
+        function formatDateTime(isoText) {
+            const dt = new Date(isoText);
+            if (Number.isNaN(dt.getTime())) return '';
+            return dt.toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        }
+
+        function transactionIcon(txType) {
+            if (txType === 'added_money') return { bg: 'bg-green-50', icon: 'fa-arrow-down-left-and-arrow-up-right-to-center', color: 'text-green-600' };
+            if (txType === 'refund') return { bg: 'bg-blue-50', icon: 'fa-undo', color: 'text-blue-600' };
+            if (txType === 'withdrawal') return { bg: 'bg-orange-50', icon: 'fa-building-columns', color: 'text-orange-600' };
+            return { bg: 'bg-red-50', icon: 'fa-arrow-up-right-from-square', color: 'text-red-600' };
+        }
+
+        function renderPaymentMethods(methods) {
+            const container = document.getElementById('payment-methods-list');
+            if (!methods || methods.length === 0) {
+                container.innerHTML = '<p class="text-sm text-gray-500">No payment methods added yet.</p>';
+                return;
+            }
+
+            container.innerHTML = methods.map((method) => `
+                <div class="flex items-center gap-3 p-3 border ${method.is_default ? 'border-royal-100 bg-royal-50/30' : 'border-gray-100'} rounded-xl">
+                    <div class="w-10 h-7 bg-white rounded border border-gray-100 flex items-center justify-center text-xs font-bold text-blue-800">UPI</div>
+                    <div class="flex-1">
+                        <p class="text-sm font-semibold text-gray-800">${method.label}</p>
+                        <p class="text-xs text-gray-500">${method.masked}</p>
+                    </div>
+                    ${method.is_default ? '<i class="fas fa-check-circle text-royal-600"></i>' : ''}
+                </div>
+            `).join('');
+        }
+
+        function renderTransactions(transactions) {
+            const list = document.getElementById('transactions-list');
+            const viewAllBtn = document.getElementById('view-all-transactions');
+
+            if (!transactions || transactions.length === 0) {
+                list.innerHTML = `
+                    <div class="transaction-item flex items-center gap-4 p-4 rounded-2xl">
+                        <div class="w-12 h-12 bg-gray-100 rounded-xl flex items-center justify-center flex-shrink-0"><i class="fas fa-inbox text-gray-400"></i></div>
+                        <div class="flex-1 min-w-0">
+                            <h5 class="font-bold text-gray-700 truncate">No transactions found</h5>
+                            <p class="text-xs text-gray-500">Use Add Money or complete a booking to see activity.</p>
+                        </div>
+                    </div>
+                `;
+                viewAllBtn.textContent = 'View All Transactions';
+                return;
+            }
+
+            const visibleRows = transactions.slice(0, 12);
+            list.innerHTML = visibleRows.map((tx) => {
+                const icon = transactionIcon(tx.type);
+                const signedAmount = `${tx.is_credit ? '+' : '-'} ${formatAmount(tx.amount)}`;
+                const amountColor = tx.is_credit ? 'text-green-600' : 'text-red-600';
+                return `
+                    <div class="transaction-item flex items-center gap-4 p-4 rounded-2xl">
+                        <div class="w-12 h-12 ${icon.bg} rounded-xl flex items-center justify-center flex-shrink-0">
+                            <i class="fas ${icon.icon} ${icon.color}"></i>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <h5 class="font-bold text-gray-800 truncate">${tx.title}</h5>
+                            <p class="text-xs text-gray-500">${formatDateTime(tx.timestamp)}${tx.method ? ` | ${tx.method}` : ''}</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="font-bold ${amountColor}">${signedAmount}</p>
+                            <p class="text-[10px] text-gray-400 font-medium">Ref ID: ${tx.ref_id || '-'}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            viewAllBtn.textContent = `Showing ${visibleRows.length} of ${transactions.length} transactions`;
+        }
+
+        async function fetchWalletData() {
+            const filterValue = document.getElementById('transaction-filter').value;
+            const response = await fetch(`{% url 'payments:api_wallet_data' %}?type=${encodeURIComponent(filterValue)}`, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            return response.json();
+        }
+
+        async function refreshWalletData() {
+            try {
+                const data = await fetchWalletData();
+                document.getElementById('wallet-balance').textContent = formatAmount(data.balance);
+                document.getElementById('wallet-account-id').textContent = data.account_id || '**** 0000';
+                document.getElementById('wallet-total-added').textContent = formatAmount(data.summary.total_added);
+                document.getElementById('wallet-total-spent').textContent = formatAmount(data.summary.total_spent);
+                document.getElementById('wallet-total-refunds').textContent = formatAmount(data.summary.total_refunds);
+                document.getElementById('wallet-total-withdrawn').textContent = formatAmount(data.summary.total_withdrawn);
+                renderPaymentMethods(data.payment_methods || []);
+                renderTransactions(data.transactions || []);
+            } catch (error) {
+                console.error('Failed to load wallet data:', error);
+            }
+        }
+
+        async function postForm(url, payload) {
+            const body = new URLSearchParams(payload);
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCookie('csrftoken'),
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: body.toString()
+            });
+            return response.json();
+        }
+
+        async function handleAddMoney() {
+            const raw = prompt('Enter amount to add (INR):', '500');
+            if (!raw) return;
+            const amount = Number(raw);
+            if (!amount || amount <= 0) return alert('Enter a valid amount');
+            const result = await postForm("{% url 'payments:api_add_money' %}", { amount, method: 'UPI' });
+            if (!result.success) return alert(result.error || 'Could not add money');
+            await refreshWalletData();
+        }
+
+        async function handleWithdraw() {
+            const raw = prompt('Enter withdrawal amount (INR):', '500');
+            if (!raw) return;
+            const amount = Number(raw);
+            if (!amount || amount <= 0) return alert('Enter a valid amount');
+            const result = await postForm("{% url 'payments:api_withdraw_money' %}", { amount, method: 'Bank Transfer' });
+            if (!result.success) return alert(result.error || 'Could not process withdrawal');
+            await refreshWalletData();
+        }
+
+        function downloadTransactionsAsCSV() {
+            const rows = [];
+            const items = document.querySelectorAll('#transactions-list .transaction-item');
+            rows.push(['Title', 'DateTime', 'Amount', 'Reference'].join(','));
+            items.forEach((item) => {
+                const title = item.querySelector('h5')?.textContent?.trim() || '';
+                const dt = item.querySelector('p.text-xs')?.textContent?.trim() || '';
+                const amount = item.querySelector('p.font-bold')?.textContent?.trim() || '';
+                const ref = item.querySelector('p.text-\\[10px\\]')?.textContent?.trim() || '';
+                rows.push([`"${title}"`, `"${dt}"`, `"${amount}"`, `"${ref}"`].join(','));
+            });
+            const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'wallet_transactions.csv';
+            link.click();
+            URL.revokeObjectURL(url);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('addMoneyBtn').addEventListener('click', handleAddMoney);
+            document.getElementById('withdrawMoneyBtn').addEventListener('click', handleWithdraw);
+            document.getElementById('addMethodBtn').addEventListener('click', () => alert('Payment method management will be added next.'));
+            document.getElementById('transaction-filter').addEventListener('change', refreshWalletData);
+            document.getElementById('download-transactions').addEventListener('click', downloadTransactionsAsCSV);
+            refreshWalletData();
+        });
+
+        setInterval(refreshWalletData, 30000);
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) refreshWalletData();
+        });
+    </script>
+</body>
+
+</html>

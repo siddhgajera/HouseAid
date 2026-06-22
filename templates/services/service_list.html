@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>All Services | HouseAid</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body class="bg-gray-50">
+    <header class="sticky top-0 z-20 bg-white border-b border-gray-100">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex items-center gap-3">
+            <a href="{% url 'users:dashboard' %}" class="w-10 h-10 rounded-xl border border-gray-200 flex items-center justify-center text-gray-700 hover:bg-gray-50">
+                <i class="fas fa-arrow-left"></i>
+            </a>
+            <div>
+                <h1 class="text-xl font-bold text-gray-900">Available Services</h1>
+                <p class="text-sm text-gray-500">Live list of services you can book now</p>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 py-6">
+        {% if services %}
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {% for service in services %}
+            <div class="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm">
+                <a href="{% url 'services:detail' service.id %}" class="block">
+                    <div class="w-14 h-14 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mb-3">
+                        <i class="{{ service.category.icon|default:'fas fa-tools' }} text-xl"></i>
+                    </div>
+                    <h3 class="font-semibold text-gray-900">{{ service.title }}</h3>
+                    <p class="text-sm text-gray-500 mt-1">{{ service.category.name }} • {{ service.duration_minutes }} min</p>
+                    <p class="text-sm text-gray-600 mt-1">{{ service.provider.business_name|default:service.provider.user.username }}</p>
+                </a>
+                <div class="mt-4 flex items-center justify-between">
+                    <p class="text-lg font-bold text-gray-900">₹{{ service.base_price|floatformat:2 }}</p>
+                    <div class="flex items-center gap-2">
+                        <a href="{% url 'bookings:list' %}?open_book_modal=1&service_id={{ service.id }}" class="px-3 py-2 text-xs font-semibold bg-blue-600 text-white rounded-lg hover:bg-blue-700">Book Now</a>
+                        <a href="{% url 'services:detail' service.id %}" class="px-3 py-2 text-xs font-semibold border border-gray-200 text-gray-700 rounded-lg hover:bg-gray-50">View Details</a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="bg-white border border-gray-100 rounded-2xl p-10 text-center">
+            <i class="fas fa-inbox text-4xl text-gray-300 mb-3"></i>
+            <p class="text-gray-600 font-medium">No services are available right now.</p>
+        </div>
+        {% endif %}
+    </main>
+</body>
+</html>

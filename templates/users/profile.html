@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile | HouseAid</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { 'sans': ['Inter', 'sans-serif'] },
+                    colors: {
+                        'royal': {
+                            50: '#eff6ff', 100: '#dbeafe', 200: '#bfdbfe', 300: '#93c5fd',
+                            400: '#60a5fa', 500: '#3b82f6', 600: '#2563eb', 700: '#1d4ed8',
+                            800: '#1e40af', 900: '#1e3a8a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .sidebar-link {
+            transition: all 0.2s ease;
+        }
+
+        .modal {
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-content {
+            transition: transform 0.3s ease, opacity 0.3s ease;
+        }
+
+        .address-card {
+            transition: all 0.2s ease;
+        }
+
+        .address-card:hover {
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 font-sans antialiased">
+
+    <!-- Mobile Sidebar Overlay -->
+    <div id="sidebarOverlay" class="fixed inset-0 bg-black/50 z-40 hidden lg:hidden transition-opacity"
+        onclick="toggleSidebar()"></div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-4 right-4 z-[100] transform translate-x-full transition-transform duration-300">
+        <div class="bg-green-500 text-white px-6 py-4 rounded-xl shadow-lg flex items-center gap-3">
+            <i class="fas fa-check-circle text-xl"></i>
+            <span id="toastMessage">Profile updated successfully!</span>
+            <button onclick="hideToast()" class="ml-2 hover:bg-green-600 p-1 rounded">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar"
+        class="fixed top-0 left-0 z-50 h-screen w-64 bg-white shadow-xl transform -translate-x-full lg:translate-x-0 overflow-y-auto">
+        <div class="flex items-center gap-3 px-6 py-5 border-b border-gray-100">
+            <div
+                class="w-10 h-10 bg-gradient-to-br from-royal-600 to-royal-700 rounded-xl flex items-center justify-center shadow-lg shadow-royal-600/30">
+                <i class="fas fa-home text-white text-lg"></i>
+            </div>
+            <div>
+                <h1 class="text-xl font-bold text-gray-800">HouseAid</h1>
+                <p class="text-xs text-gray-500">Home Services</p>
+            </div>
+            <button onclick="toggleSidebar()" class="ml-auto lg:hidden text-gray-400 hover:text-gray-600">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+        </div>
+
+        <a href="{% url 'users:profile' %}"
+            class="block px-6 py-4 border-b border-gray-100 hover:bg-gray-50 transition-colors">
+            <div class="flex items-center gap-3">
+                {% if user.socialaccount_set.all.0.get_avatar_url %}
+                <img src="{{ user.socialaccount_set.all.0.get_avatar_url }}" alt="Profile"
+                    class="w-11 h-11 rounded-full object-cover">
+                {% else %}
+                {% with i1=user.first_name.0|upper i2=user.last_name.0|upper %}
+                <div
+                    class="w-11 h-11 bg-gradient-to-br from-royal-100 to-royal-200 rounded-full flex items-center justify-center">
+                    <span class="text-royal-700 font-semibold text-sm">{{ i1 }}{{ i2 }}</span>
+                </div>
+                {% endwith %}
+                {% endif %}
+                <div class="flex-1 min-w-0">
+                    <p class="font-semibold text-gray-800 truncate">
+                        {{ user.first_name }} {{ user.last_name }}
+                    </p>
+                    <p class="text-xs text-gray-500 truncate">{{ user.email }}</p>
+                </div>
+            </div>
+        </a>
+
+        <nav class="px-4 py-4 space-y-1">
+            <a href="{% url 'users:dashboard' %}"
+                class="sidebar-link flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-50 hover:text-gray-800 rounded-xl">
+                <i class="fas fa-th-large w-5 text-center"></i>
+                <span>Dashboard</span>
+            </a>
+            <a href="{% url 'users:profile' %}"
+                class="sidebar-link flex items-center gap-3 px-4 py-3 bg-royal-50 text-royal-700 rounded-xl font-medium">
+                <i class="fas fa-user w-5 text-center"></i>
+                <span>My Profile</span>
+            </a>
+            <a href="{% url 'bookings:list' %}"
+                class="sidebar-link flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-50 hover:text-gray-800 rounded-xl">
+                <i class="fas fa-calendar-check w-5 text-center"></i>
+                <span>My Bookings</span>
+            </a>
+            <a href="{% url 'notifications:list' %}"
+                class="sidebar-link flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-50 hover:text-gray-800 rounded-xl">
+                <i class="fas fa-bell w-5 text-center"></i>
+                <span>Notifications</span>
+            </a>
+            <a href="{% url 'payments:wallet' %}"
+                class="sidebar-link flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-50 hover:text-gray-800 rounded-xl">
+                <i class="fas fa-wallet w-5 text-center"></i>
+                <span>Wallet</span>
+            </a>
+            <div class="pt-4 border-t border-gray-100 mt-4">
+                <a href="{% url 'users:settings' %}"
+                    class="sidebar-link flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-50 hover:text-gray-800 rounded-xl">
+                    <i class="fas fa-cog w-5 text-center"></i>
+                    <span>Settings</span>
+                </a>
+                <a href="{% url 'users:logout' %}"
+                    class="sidebar-link flex items-center gap-3 px-4 py-3 text-red-500 hover:bg-red-50 rounded-xl">
+                    <i class="fas fa-sign-out-alt w-5 text-center"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="lg:ml-64 min-h-screen">
+
+        <!-- Header -->
+        <header class="sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-gray-100">
+            <div class="flex items-center gap-4 px-4 lg:px-8 py-4">
+                <button onclick="toggleSidebar()" class="lg:hidden p-2 text-gray-600 hover:bg-gray-100 rounded-xl">
+                    <i class="fas fa-bars text-xl"></i>
+                </button>
+                <h1 class="text-xl font-bold text-gray-800">My Profile</h1>
+                <div class="ml-auto">
+                    <button class="relative p-2.5 text-gray-600 hover:bg-gray-50 rounded-xl">
+                        <i class="fas fa-bell text-xl"></i>
+                        <span
+                            class="absolute top-1 right-1 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white"></span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Page Content -->
+        <main class="p-4 lg:p-8">
+
+            <!-- Profile Header Card -->
+            <section class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden mb-6">
+                <!-- Cover Photo -->
+                <div class="h-32 bg-gradient-to-r from-royal-600 to-royal-700 relative">
+
+                </div>
+
+                <div class="px-6 pb-6">
+                    <!-- Avatar -->
+                    <div class="relative -mt-16 mb-4">
+                        {% if user.socialaccount_set.all.0.get_avatar_url %}
+                        <img src="{{ user.socialaccount_set.all.0.get_avatar_url }}" alt="Profile"
+                            class="w-32 h-32 rounded-full border-4 border-white shadow-lg object-cover">
+                        {% else %}
+                        {% with i1=user.first_name.0|upper i2=user.last_name.0|upper %}
+                        <div
+                            class="w-32 h-32 bg-gradient-to-br from-royal-100 to-royal-200 rounded-full border-4 border-white shadow-lg flex items-center justify-center">
+                            <span class="text-royal-700 font-bold text-4xl">{{ i1 }}{{ i2 }}</span>
+                        </div>
+                        {% endwith %}
+                        {% endif %}
+                        <button
+                            class="absolute bottom-2 right-0 w-10 h-10 bg-royal-600 rounded-full flex items-center justify-center text-white shadow-lg hover:bg-royal-700 transition-colors">
+                            <i class="fas fa-camera"></i>
+                        </button>
+                    </div>
+
+                    <!-- User Info -->
+                    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                        <div>
+                            <h2 class="text-2xl font-bold text-gray-800 profile-name">
+                                {{ user.first_name }} {{ user.last_name }}
+                            </h2>
+                            <p class="text-gray-500">Member since {{ user.date_joined|date:"F Y" }}</p>
+                            <div class="flex items-center gap-4 mt-2">
+                                <span class="flex items-center gap-1 text-sm text-gray-600">
+                                    <i class="fas fa-envelope text-gray-400"></i>
+                                    {{ user.email }}
+                                </span>
+                            </div>
+                        </div>
+                        <button onclick="openEditModal()"
+                            class="px-6 py-3 bg-royal-600 text-white font-semibold rounded-xl hover:bg-royal-700 transition-colors flex items-center gap-2">
+                            <i class="fas fa-edit"></i>
+                            Edit Profile
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <div class="grid lg:grid-cols-2 gap-6">
+
+                <!-- Personal Information Card -->
+                <section class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+                    <div class="flex items-center justify-between mb-6">
+                        <h3 class="text-lg font-bold text-gray-800">Personal Information</h3>
+                        <button onclick="openEditModal()"
+                            class="text-royal-600 hover:text-royal-700 text-sm font-medium">
+                            <i class="fas fa-edit mr-1"></i> Edit
+                        </button>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between py-3 border-b border-gray-100">
+                            <span class="text-gray-500">User ID</span>
+                            <span class="font-medium text-gray-800">#{{ user.id }}</span>
+                        </div>
+                        <div class="flex items-center justify-between py-3 border-b border-gray-100">
+                            <span class="text-gray-500">Full Name</span>
+                            <span class="font-medium text-gray-800" data-field="fullname">
+                                {{ user.first_name }} {{ user.last_name }}
+                            </span>
+                        </div>
+                        <div class="flex items-center justify-between py-3 border-b border-gray-100">
+                            <span class="text-gray-500">Email</span>
+                            <span class="font-medium text-gray-800">{{ user.email }}</span>
+                        </div>
+                        <div class="flex items-center justify-between py-3 border-b border-gray-100">
+                            <span class="text-gray-500">Phone</span>
+                            <span class="font-medium text-gray-800" data-field="phone">
+                                {{ user.profile.phone|default:'Not set' }}
+                            </span>
+                        </div>
+                        <div class="flex items-center justify-between py-3 border-b border-gray-100">
+                            <span class="text-gray-500">Gender</span>
+                            <span class="font-medium text-gray-800" data-field="gender">
+                                {{ user.profile.gender|default:'Not set' }}
+                            </span>
+                        </div>
+                        <div class="flex items-center justify-between py-3">
+                            <span class="text-gray-500">Date of Birth</span>
+                            <span class="font-medium text-gray-800" data-field="dob">
+                                {{ user.profile.date_of_birth|default:'Not set' }}
+                            </span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Account Overview Card -->
+                <section class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+                    <div class="flex items-center justify-between mb-6">
+                        <h3 class="text-lg font-bold text-gray-800">Account Overview</h3>
+                        <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse" title="Real-time updates"></div>
+                    </div>
+
+                    <!-- Statistics Grid -->
+                    <div class="grid grid-cols-2 gap-4 mb-6">
+                        <div class="bg-gradient-to-br from-royal-50 to-royal-100/50 rounded-xl p-4 text-center hover:shadow-md transition-all">
+                            <div class="w-10 h-10 bg-royal-600 rounded-lg flex items-center justify-center mx-auto mb-2">
+                                <i class="fas fa-calendar-check text-white"></i>
+                            </div>
+                            <p class="text-2xl font-bold text-gray-800" id="total-bookings">24</p>
+                            <p class="text-xs text-gray-500">Total Bookings</p>
+                            <p class="text-[10px] text-gray-400 mt-1">Updated now</p>
+                        </div>
+                        <div class="bg-gradient-to-br from-green-50 to-green-100/50 rounded-xl p-4 text-center hover:shadow-md transition-all">
+                            <div class="w-10 h-10 bg-green-500 rounded-lg flex items-center justify-center mx-auto mb-2">
+                                <i class="fas fa-check text-white"></i>
+                            </div>
+                            <p class="text-2xl font-bold text-gray-800" id="completed-bookings">22</p>
+                            <p class="text-xs text-gray-500">Completed</p>
+                            <p class="text-[10px] text-gray-400 mt-1" id="success-rate-text">0% success rate</p>
+                        </div>
+                        <div class="bg-gradient-to-br from-amber-50 to-amber-100/50 rounded-xl p-4 text-center hover:shadow-md transition-all">
+                            <div class="w-10 h-10 bg-amber-500 rounded-lg flex items-center justify-center mx-auto mb-2">
+                                <i class="fas fa-star text-white"></i>
+                            </div>
+                            <p class="text-2xl font-bold text-gray-800" id="reviews-count">18</p>
+                            <p class="text-xs text-gray-500">Reviews Given</p>
+                            <p class="text-[10px] text-gray-400 mt-1" id="avg-rating-text">Avg rating 0.0</p>
+                        </div>
+                        <div class="bg-gradient-to-br from-purple-50 to-purple-100/50 rounded-xl p-4 text-center hover:shadow-md transition-all">
+                            <div class="w-10 h-10 bg-purple-500 rounded-lg flex items-center justify-center mx-auto mb-2">
+                                <i class="fas fa-wallet text-white"></i>
+                            </div>
+                            <p class="text-2xl font-bold text-gray-800" id="wallet-balance">&#8377;0.00</p>
+                            <p class="text-xs text-gray-500">Wallet Balance</p>
+                            <p class="text-[10px] text-gray-400 mt-1">Can be used</p>
+                        </div>
+                    </div>
+
+                    <!-- Membership Badge -->
+                    <div class="bg-gradient-to-r from-royal-600 to-royal-700 rounded-xl p-4 flex items-center gap-4 mb-4">
+                        <div class="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
+                            <i class="fas fa-crown text-yellow-300 text-xl"></i>
+                        </div>
+                        <div>
+                            <p class="text-white font-semibold">Gold Member</p>
+                            <p class="text-royal-100 text-sm">5% extra discount on all services &bull; Next renewal in 45 days</p>
+                        </div>
+                    </div>
+
+                    <!-- Account Activity -->
+                    <div class="bg-gray-50 rounded-xl p-4 border border-gray-100">
+                        <h4 class="font-semibold text-gray-800 text-sm mb-3">Recent Activity</h4>
+                        <div class="space-y-2 text-sm">
+                            <div class="flex items-center justify-between">
+                                <span class="text-gray-600"><i class="fas fa-check-circle text-green-500 mr-2"></i>Last booking completed</span>
+                                <span class="text-gray-500">2 days ago</span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-gray-600"><i class="fas fa-star text-yellow-500 mr-2"></i>Left a review</span>
+                                <span class="text-gray-500">5 days ago</span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-gray-600"><i class="fas fa-wallet text-purple-500 mr-2"></i>Added to wallet</span>
+                                <span class="text-gray-500">1 week ago</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Saved Addresses -->
+            <section class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 mt-6">
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="text-lg font-bold text-gray-800">Saved Addresses</h3>
+                    <button onclick="openAddressModal()"
+                        class="px-4 py-2 bg-royal-600 text-white font-medium rounded-lg hover:bg-royal-700 text-sm flex items-center gap-2">
+                        <i class="fas fa-plus"></i> Add New
+                    </button>
+                </div>
+
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {% for address in user.addresses.all %}
+                    <div
+                        class="address-card bg-gray-50 rounded-xl p-5 border-2 {% if address.is_default %}border-royal-500{% else %}border-gray-200{% endif %}">
+                        <div class="flex items-start justify-between mb-3">
+                            <div class="flex items-center gap-2">
+                                {% if address.is_default %}
+                                <span
+                                    class="bg-royal-600 text-white text-xs font-medium px-2 py-1 rounded-full">Default</span>
+                                {% endif %}
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <!-- Delete Button -->
+                                <button onclick="deleteAddress({{ address.id }})"
+                                    class="text-red-500 hover:text-red-600 text-xs">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-3">
+                            <div
+                                class="w-10 h-10 {% if address.is_default %}bg-royal-100{% else %}bg-gray-200{% endif %} rounded-lg flex items-center justify-center flex-shrink-0">
+                                {% if address.address_type == 'home' %}
+                                <i
+                                    class="fas fa-home {% if address.is_default %}text-royal-600{% else %}text-gray-600{% endif %}"></i>
+                                {% elif address.address_type == 'office' %}
+                                <i
+                                    class="fas fa-building {% if address.is_default %}text-royal-600{% else %}text-gray-600{% endif %}"></i>
+                                {% else %}
+                                <i
+                                    class="fas fa-map-marker-alt {% if address.is_default %}text-royal-600{% else %}text-gray-600{% endif %}"></i>
+                                {% endif %}
+                            </div>
+                            <div>
+                                <p class="font-semibold text-gray-800">{{ address.get_address_type_display }}</p>
+                                <p class="text-sm text-gray-500 mt-1">{{ address.full_address }}, {{ address.city }} -
+                                    {{ address.pincode }}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3 mt-4 pt-4 border-t border-gray-200">
+                            <!-- Edit/Delete Actions could go here, for now using top right trash icon -->
+                            <button class="text-royal-600 hover:text-royal-700 text-sm font-medium">
+                                <i class="fas fa-edit mr-1"></i> Edit
+                            </button>
+                            <button
+                                onclick="if(confirm('Delete address?')) window.location.href='{% url 'users:delete_address' address.id %}'"
+                                class="text-red-500 hover:text-red-600 text-sm font-medium">
+                                <i class="fas fa-trash mr-1"></i> Delete
+                            </button>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="col-span-full text-center py-8 text-gray-500">
+                        No saved addresses found. Add one below!
+                    </div>
+                    {% endfor %}
+
+                    <div onclick="openAddressModal()"
+                        class="address-card bg-gray-50 rounded-xl p-5 border-2 border-dashed border-gray-300 hover:border-royal-400 cursor-pointer flex flex-col items-center justify-center min-h-[160px]">
+                        <div class="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mb-3">
+                            <i class="fas fa-plus text-gray-400 text-xl"></i>
+                        </div>
+                        <p class="text-gray-500 font-medium">Add New Address</p>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- Edit Profile Modal -->
+    <div id="editModal" class="modal fixed inset-0 z-50 items-center justify-center p-4 hidden">
+        <div class="absolute inset-0 bg-black/50" onclick="closeEditModal()"></div>
+        <div
+            class="modal-content relative bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto transform scale-95 opacity-0">
+            <div class="sticky top-0 bg-white px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+                <h3 class="text-xl font-bold text-gray-800">Edit Profile</h3>
+                <button onclick="closeEditModal()" class="p-2 hover:bg-gray-100 rounded-lg">
+                    <i class="fas fa-times text-gray-400"></i>
+                </button>
+            </div>
+
+            <form id="editProfileForm" class="p-6 space-y-5">
+                {% csrf_token %}
+                <!-- Avatar Upload -->
+                <div class="flex items-center gap-4">
+                    {% if user.socialaccount_set.all.0.get_avatar_url %}
+                    <img src="{{ user.socialaccount_set.all.0.get_avatar_url }}" alt="Profile"
+                        class="w-20 h-20 rounded-full object-cover">
+                    {% else %}
+                    {% with i1=user.first_name.0|upper i2=user.last_name.0|upper %}
+                    <div
+                        class="w-20 h-20 bg-gradient-to-br from-royal-100 to-royal-200 rounded-full flex items-center justify-center">
+                        <span class="text-royal-700 font-bold text-2xl">{{ i1 }}{{ i2 }}</span>
+                    </div>
+                    {% endwith %}
+                    {% endif %}
+                    <div>
+                        <button type="button"
+                            class="px-4 py-2 bg-royal-600 text-white font-medium rounded-lg hover:bg-royal-700 text-sm">
+                            <i class="fas fa-upload mr-2"></i>Upload Photo
+                        </button>
+                        <p class="text-xs text-gray-500 mt-1">JPG, PNG. Max 2MB</p>
+                    </div>
+                </div>
+
+                <!-- Name Fields -->
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">First Name</label>
+                        <input type="text" name="first_name" value="{{ user.first_name }}"
+                            class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-royal-500/20 focus:border-royal-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Last Name</label>
+                        <input type="text" name="last_name" value="{{ user.last_name }}"
+                            class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-royal-500/20 focus:border-royal-500">
+                    </div>
+                </div>
+
+                <!-- Email -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Email Address</label>
+                    <div class="relative">
+                        <input type="email" value="{{ user.email }}"
+                            class="w-full px-4 py-3 bg-gray-100 border border-gray-200 rounded-xl text-gray-500"
+                            disabled>
+                        <span
+                            class="absolute right-3 top-1/2 -translate-y-1/2 bg-green-100 text-green-700 text-xs px-2 py-0.5 rounded-full">Verified</span>
+                    </div>
+                </div>
+
+                <!-- Phone -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Phone Number</label>
+                    <input type="tel" name="phone" value="{{ user.profile.phone|default:'' }}"
+                        placeholder="Enter phone number"
+                        class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-royal-500/20 focus:border-royal-500">
+                </div>
+
+                <!-- Gender & DOB -->
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Gender</label>
+                        <select name="gender" id="genderSelect"
+                            class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-royal-500/20 focus:border-royal-500">
+                            <option value="">Select</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Date of Birth</label>
+                        <input type="date" name="date_of_birth"
+                            value="{{ user.profile.date_of_birth|date:'Y-m-d'|default:'' }}"
+                            class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-royal-500/20 focus:border-royal-500">
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex gap-3 pt-4">
+                    <button type="button" onclick="closeEditModal()"
+                        class="flex-1 py-3 bg-gray-100 text-gray-700 font-semibold rounded-xl hover:bg-gray-200 transition-colors">
+                        Cancel
+                    </button>
+                    <button type="submit" id="saveProfileBtn"
+                        class="flex-1 py-3 bg-royal-600 text-white font-semibold rounded-xl hover:bg-royal-700 transition-colors flex items-center justify-center gap-2">
+                        <span id="saveProfileText">Save Changes</span>
+                        <i id="saveProfileSpinner" class="fas fa-spinner fa-spin hidden"></i>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Address Modal -->
+    <div id="addressModal" class="modal fixed inset-0 z-50 items-center justify-center p-4 hidden">
+        <div class="absolute inset-0 bg-black/50" onclick="closeAddressModal()"></div>
+        <div
+            class="modal-content relative bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto transform scale-95 opacity-0">
+            <div class="sticky top-0 bg-white px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+                <h3 class="text-xl font-bold text-gray-800">Add New Address</h3>
+                <button onclick="closeAddressModal()" class="p-2 hover:bg-gray-100 rounded-lg">
+                    <i class="fas fa-times text-gray-400"></i>
+                </button>
+            </div>
+
+            <form id="addAddressForm" class="p-6 space-y-5">
+                {% csrf_token %}
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Address Type</label>
+                    <div class="flex gap-3">
+                        <label class="flex-1">
+                            <input type="radio" name="addressType" value="home" class="sr-only peer" checked>
+                            <div
+                                class="text-center py-3 border-2 border-gray-200 rounded-xl cursor-pointer peer-checked:border-royal-500 peer-checked:bg-royal-50">
+                                <i class="fas fa-home text-xl text-gray-400 peer-checked:text-royal-600"></i>
+                                <p class="text-sm font-medium text-gray-600 mt-1">Home</p>
+                            </div>
+                        </label>
+                        <label class="flex-1">
+                            <input type="radio" name="addressType" value="office" class="sr-only peer">
+                            <div
+                                class="text-center py-3 border-2 border-gray-200 rounded-xl cursor-pointer peer-checked:border-royal-500 peer-checked:bg-royal-50">
+                                <i class="fas fa-building text-xl text-gray-400"></i>
+                                <p class="text-sm font-medium text-gray-600 mt-1">Office</p>
+                            </div>
+                        </label>
+                        <label class="flex-1">
+                            <input type="radio" name="addressType" value="other" class="sr-only peer">
+                            <div
+                                class="text-center py-3 border-2 border-gray-200 rounded-xl cursor-pointer peer-checked:border-royal-500 peer-checked:bg-royal-50">
+                                <i class="fas fa-map-marker-alt text-xl text-gray-400"></i>
+                                <p class="text-sm font-medium text-gray-600 mt-1">Other</p>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Full Address</label>
+                    <textarea name="full_address" rows="3" placeholder="Enter complete address" required
+                        class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-royal-500/20 focus:border-royal-500"></textarea>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">City</label>
+                        <input type="text" name="city" placeholder="Mumbai" required
+                            class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-royal-500/20 focus:border-royal-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Pincode</label>
+                        <input type="text" name="pincode" placeholder="400001" required
+                            class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-royal-500/20 focus:border-royal-500">
+                    </div>
+                </div>
+
+                <label class="flex items-center gap-3">
+                    <input type="checkbox" name="is_default"
+                        class="w-5 h-5 text-royal-600 border-gray-300 rounded focus:ring-royal-500">
+                    <span class="text-sm text-gray-600">Set as default address</span>
+                </label>
+
+                <div class="flex gap-3 pt-4">
+                    <button type="button" onclick="closeAddressModal()"
+                        class="flex-1 py-3 bg-gray-100 text-gray-700 font-semibold rounded-xl hover:bg-gray-200 transition-colors">
+                        Cancel
+                    </button>
+                    <button type="submit" id="saveAddressBtn"
+                        class="flex-1 py-3 bg-royal-600 text-white font-semibold rounded-xl hover:bg-royal-700 transition-colors flex items-center justify-center gap-2">
+                        <span id="saveAddressText">Save Address</span>
+                        <i id="saveAddressSpinner" class="fas fa-spinner fa-spin hidden"></i>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            sidebar.classList.toggle('-translate-x-full');
+            overlay.classList.toggle('hidden');
+        }
+
+        function openEditModal() {
+            const modal = document.getElementById('editModal');
+            const content = modal.querySelector('.modal-content');
+
+            // Pre-select gender if set
+            const genderDisplay = document.querySelector('[data-field="gender"]');
+            const genderSelect = document.getElementById('genderSelect');
+            if (genderDisplay && genderSelect) {
+                const currentGender = genderDisplay.textContent.trim();
+                if (currentGender && currentGender !== 'Not set') {
+                    genderSelect.value = currentGender;
+                }
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => {
+                content.classList.remove('scale-95', 'opacity-0');
+                content.classList.add('scale-100', 'opacity-100');
+            }, 10);
+        }
+
+        function closeEditModal() {
+            const modal = document.getElementById('editModal');
+            const content = modal.querySelector('.modal-content');
+            content.classList.remove('scale-100', 'opacity-100');
+            content.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }, 300);
+        }
+
+        function openAddressModal() {
+            const modal = document.getElementById('addressModal');
+            const content = modal.querySelector('.modal-content');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => {
+                content.classList.remove('scale-95', 'opacity-0');
+                content.classList.add('scale-100', 'opacity-100');
+            }, 10);
+        }
+
+        function closeAddressModal() {
+            const modal = document.getElementById('addressModal');
+            const content = modal.querySelector('.modal-content');
+            content.classList.remove('scale-100', 'opacity-100');
+            content.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }, 300);
+        }
+
+        // Toast notification functions
+        function showToast(message, isSuccess = true) {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toastMessage');
+            const toastContainer = toast.querySelector('div');
+
+            toastMessage.textContent = message;
+
+            // Update toast color based on success/error
+            if (isSuccess) {
+                toastContainer.className = 'bg-green-500 text-white px-6 py-4 rounded-xl shadow-lg flex items-center gap-3';
+            } else {
+                toastContainer.className = 'bg-red-500 text-white px-6 py-4 rounded-xl shadow-lg flex items-center gap-3';
+            }
+
+            // Show toast
+            toast.classList.remove('translate-x-full');
+            toast.classList.add('translate-x-0');
+
+            // Auto-hide after 4 seconds
+            setTimeout(() => {
+                hideToast();
+            }, 4000);
+        }
+
+        function hideToast() {
+            const toast = document.getElementById('toast');
+            toast.classList.remove('translate-x-0');
+            toast.classList.add('translate-x-full');
+        }
+
+        // AJAX form submission for profile edit
+        document.getElementById('editProfileForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            const form = this;
+            const saveBtn = document.getElementById('saveProfileBtn');
+            const saveText = document.getElementById('saveProfileText');
+            const saveSpinner = document.getElementById('saveProfileSpinner');
+
+            // Show loading state
+            saveBtn.disabled = true;
+            saveText.textContent = 'Saving...';
+            saveSpinner.classList.remove('hidden');
+
+            try {
+                const formData = new FormData(form);
+
+                const response = await fetch("{% url 'users:profile' %}", {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    // Update profile display on the page
+                    const fullName = data.data.first_name + ' ' + data.data.last_name;
+
+                    // Update all name displays
+                    document.querySelectorAll('.profile-name').forEach(el => {
+                        el.textContent = fullName;
+                    });
+
+                    // Update personal info section
+                    const nameDisplay = document.querySelector('[data-field="fullname"]');
+                    if (nameDisplay) nameDisplay.textContent = fullName;
+
+                    const phoneDisplay = document.querySelector('[data-field="phone"]');
+                    if (phoneDisplay) phoneDisplay.textContent = data.data.phone || 'Not set';
+
+                    const genderDisplay = document.querySelector('[data-field="gender"]');
+                    if (genderDisplay) genderDisplay.textContent = data.data.gender || 'Not set';
+
+                    const dobDisplay = document.querySelector('[data-field="dob"]');
+                    if (dobDisplay) dobDisplay.textContent = data.data.date_of_birth || 'Not set';
+
+                    // Close modal and show success message
+                    closeEditModal();
+                    showToast(data.message, true);
+                } else {
+                    showToast(data.message || 'Error updating profile', false);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showToast('An error occurred. Please try again.', false);
+            } finally {
+                // Reset button state
+                saveBtn.disabled = false;
+                saveText.textContent = 'Save Changes';
+                saveSpinner.classList.add('hidden');
+            }
+        });
+
+        // AJAX form submission for adding address
+        document.getElementById('addAddressForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            const form = this;
+            const saveBtn = document.getElementById('saveAddressBtn');
+            const saveText = document.getElementById('saveAddressText');
+            const saveSpinner = document.getElementById('saveAddressSpinner');
+
+            // Show loading state
+            saveBtn.disabled = true;
+            saveText.textContent = 'Saving...';
+            saveSpinner.classList.remove('hidden');
+
+            try {
+                const formData = new FormData(form);
+
+                const response = await fetch("{% url 'users:add_address' %}", {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    closeAddressModal();
+                    showToast(data.message, true);
+                    // Reload page to show new address
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 1000);
+                } else {
+                    showToast(data.message || 'Error adding address', false);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showToast('An error occurred. Please try again.', false);
+            } finally {
+                // Reset button state
+                saveBtn.disabled = false;
+                saveText.textContent = 'Save Address';
+                saveSpinner.classList.add('hidden');
+            }
+        });
+
+        // Real-time Account Overview Updates
+        async function updateAccountOverview() {
+            try {
+                const response = await fetch("{% url 'users:api_account_stats' %}", {
+                    method: 'GET',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    
+                    // Update total bookings with animation
+                    const totalBookingsEl = document.getElementById('total-bookings');
+                    if (totalBookingsEl && data.total_bookings !== undefined) {
+                        animateValueChange(totalBookingsEl, parseInt(totalBookingsEl.textContent), data.total_bookings);
+                    }
+                    
+                    // Update completed bookings
+                    const completedEl = document.getElementById('completed-bookings');
+                    if (completedEl && data.completed_bookings !== undefined) {
+                        animateValueChange(completedEl, parseInt(completedEl.textContent), data.completed_bookings);
+                        
+                        // Update success rate
+                        const successRateEl = document.getElementById('success-rate-text');
+                        if (successRateEl) {
+                            const successRate = Number(data.success_rate ?? 0);
+                            successRateEl.textContent = `${successRate.toFixed(1)}% success rate`;
+                        }
+                    }
+                    
+                    // Update reviews given
+                    const reviewsEl = document.getElementById('reviews-count');
+                    if (reviewsEl && data.reviews_given !== undefined) {
+                        animateValueChange(reviewsEl, parseInt(reviewsEl.textContent), data.reviews_given);
+                        
+                        // Update average rating if available
+                        if (data.average_rating !== undefined) {
+                            const ratingEl = document.getElementById('avg-rating-text');
+                            if (ratingEl) {
+                                ratingEl.textContent = `Avg rating ${Number(data.average_rating).toFixed(1)}`;
+                            }
+                        }
+                    }
+                    
+                    // Update wallet balance
+                    const walletEl = document.getElementById('wallet-balance');
+                    if (walletEl && data.wallet_balance !== undefined) {
+                        const formattedBalance = `\u20B9${Number(data.wallet_balance).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                        walletEl.textContent = formattedBalance;
+                        
+                        // Add pulse effect
+                        walletEl.parentElement.classList.add('animate-pulse');
+                        setTimeout(() => {
+                            walletEl.parentElement.classList.remove('animate-pulse');
+                        }, 1000);
+                    }
+                }
+            } catch (error) {
+                console.warn('Could not fetch account stats:', error);
+                // Fall back to existing values if API call fails
+            }
+        }
+
+        // Animate number changes smoothly
+        function animateValueChange(element, startValue, endValue) {
+            const duration = 500;
+            const increment = (endValue - startValue) / (duration / 16);
+            let currentValue = startValue;
+            
+            const timer = setInterval(() => {
+                currentValue += increment;
+                if ((increment > 0 && currentValue >= endValue) || (increment < 0 && currentValue <= endValue)) {
+                    element.textContent = endValue;
+                    clearInterval(timer);
+                } else {
+                    element.textContent = Math.floor(currentValue);
+                }
+            }, 16);
+        }
+
+        // Update account overview on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            updateAccountOverview();
+            
+            // Poll for updates every 10 seconds
+            setInterval(updateAccountOverview, 10000);
+        });
+
+        // Refresh on focus as well
+        window.addEventListener('focus', function() {
+            updateAccountOverview();
+        });
+
+        // Update immediately when user returns to the tab
+        document.addEventListener('visibilitychange', function() {
+            if (!document.hidden) {
+                updateAccountOverview();
+            }
+        });
+
+        window.addEventListener('resize', () => {
+            if (window.innerWidth >= 1024) {
+                document.getElementById('sidebar').classList.remove('-translate-x-full');
+                document.getElementById('sidebarOverlay').classList.add('hidden');
+            }
+        });
+    </script>
+</body>
+
+</html>
+
+

@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KYC Verification | HouseAid</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+
+        .stat-card {
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .sidebar-active {
+            background: linear-gradient(135deg, #10b981, #059669);
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50">
+
+    <!-- Navigation Bar -->
+    <nav class="fixed top-0 left-0 right-0 bg-white border-b border-gray-200 z-40">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <button id="sidebar-toggle" class="lg:hidden text-gray-600 hover:text-emerald-600 text-xl">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-gradient-to-br from-emerald-600 to-emerald-700 rounded-xl flex items-center justify-center shadow-lg">
+                        <i class="fas fa-briefcase text-white"></i>
+                    </div>
+                    <h1 class="text-2xl font-bold text-gray-900 hidden sm:block">HouseAid Provider</h1>
+                </div>
+            </div>
+
+            <!-- User Menu -->
+            <div class="flex items-center gap-6">
+                <div class="relative flex items-center gap-4">
+                    <button id="providerNotificationBell" type="button"
+                        class="relative p-2 hover:bg-gray-100 rounded-lg transition" aria-label="Provider notifications">
+                        <i class="fas fa-bell text-gray-600 text-lg"></i>
+                        <span id="providerNotificationBadge"
+                            class="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] px-1.5 py-0.5 rounded-full min-w-[18px] text-center hidden">0</span>
+                    </button>
+                    <div id="providerNotificationPanel"
+                        class="hidden absolute right-0 top-12 w-[340px] bg-white border border-gray-200 rounded-xl shadow-xl overflow-hidden z-50">
+                        <div class="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
+                            <p class="text-sm font-bold text-gray-900">Notifications</p>
+                            <button id="providerNotificationMarkRead" type="button"
+                                class="text-xs font-semibold text-emerald-600 hover:text-emerald-700">Mark all read</button>
+                        </div>
+                        <div id="providerNotificationList" class="max-h-[360px] overflow-y-auto divide-y divide-gray-100"></div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center text-white">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div class="hidden sm:block">
+                        <p class="text-sm font-semibold text-gray-900">{{ user.first_name }}</p>
+                        <p class="text-xs text-gray-500">Service Provider</p>
+                    </div>
+                    <a href="{% url 'provider:logout' %}" class="text-gray-600 hover:text-red-600 ml-2 text-lg">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Sidebar -->
+    <aside
+        class="fixed left-0 top-16 bottom-0 w-64 bg-white border-r border-gray-200 hidden lg:flex flex-col z-30">
+        <nav class="flex-1 px-4 py-8 space-y-3">
+            <a href="{% url 'provider:dashboard' %}"
+                class="flex items-center gap-3 px-4 py-3 rounded-lg font-medium text-gray-700 hover:bg-emerald-50 hover:text-emerald-600 transition">
+                <i class="fas fa-chart-line w-5"></i>
+                <span>Dashboard</span>
+            </a>
+
+            <div class="pt-4 border-t border-gray-200">
+                <p class="text-xs font-semibold text-gray-500 px-4 pb-3 uppercase">Profile Management</p>
+                <a href="{% url 'provider:profile' %}"
+                    class="flex items-center gap-3 px-4 py-3 rounded-lg font-medium text-gray-700 hover:bg-emerald-50 hover:text-emerald-600 transition">
+                    <i class="fas fa-user w-5"></i>
+                    <span>My Profile</span>
+                </a>
+
+                <a href="{% url 'provider:kyc' %}"
+                    class="flex items-center gap-3 px-4 py-3 rounded-lg font-medium text-white sidebar-active transition">
+                    <i class="fas fa-file-alt w-5"></i>
+                    <span>KYC Verification</span>
+                    <span id="providerKycSidebarBadge"
+                        class="ml-auto text-xs px-2 py-1 rounded-full font-semibold {% if provider.is_verified %}bg-green-100 text-green-800{% else %}bg-yellow-100 text-yellow-800{% endif %}">
+                        {% if provider.is_verified %}Verified{% else %}Pending{% endif %}
+                    </span>
+                </a>
+
+                <a href="{% url 'provider:services' %}"
+                    class="flex items-center gap-3 px-4 py-3 rounded-lg font-medium text-gray-700 hover:bg-emerald-50 hover:text-emerald-600 transition">
+                    <i class="fas fa-briefcase w-5"></i>
+                    <span>My Services</span>
+                </a>
+            </div>
+
+            <div class="pt-4 border-t border-gray-200">
+                <p class="text-xs font-semibold text-gray-500 px-4 pb-3 uppercase">Financial</p>
+                <a href="{% url 'provider:earnings' %}"
+                    class="flex items-center gap-3 px-4 py-3 rounded-lg font-medium text-gray-700 hover:bg-emerald-50 hover:text-emerald-600 transition">
+                    <i class="fas fa-wallet w-5"></i>
+                    <span>Earnings</span>
+                </a>
+            </div>
+
+            <div class="pt-4 border-t border-gray-200">
+                <p class="text-xs font-semibold text-gray-500 px-4 pb-3 uppercase">Settings</p>
+                <a href="{% url 'provider:settings' %}"
+                    class="flex items-center gap-3 px-4 py-3 rounded-lg font-medium text-gray-700 hover:bg-emerald-50 hover:text-emerald-600 transition">
+                    <i class="fas fa-cog w-5"></i>
+                    <span>Settings</span>
+                </a>
+            </div>
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="pt-20 lg:ml-64 px-4 sm:px-6 lg:px-8 pb-12">
+        <div class="max-w-4xl">
+            <div class="mb-8">
+                <h2 class="text-3xl font-bold text-gray-900">KYC Verification</h2>
+                <p class="text-gray-600 mt-2 flex items-center gap-2">
+                    <i class="fas fa-info-circle text-emerald-600"></i>
+                    Complete your KYC to unlock more features and higher booking limits
+                </p>
+            </div>
+
+            <div id="kycCompletedBanner" class="bg-green-50 border border-green-200 rounded-lg p-6 mb-8 flex items-center gap-4 {% if not provider.is_verified %}hidden{% endif %}">
+                <i class="fas fa-check-circle text-4xl text-green-600"></i>
+                <div>
+                    <h3 class="font-bold text-green-900">KYC Verification Completed</h3>
+                    <p class="text-sm text-green-700">Your account has been verified successfully.</p>
+                </div>
+            </div>
+            <div id="kycPendingBanner" class="bg-yellow-50 border border-yellow-200 rounded-lg p-6 mb-8 flex items-center gap-4 {% if provider.is_verified or provider.verification_status != 'pending' %}hidden{% endif %}">
+                <i class="fas fa-hourglass-end text-4xl text-yellow-600"></i>
+                <div>
+                    <h3 class="font-bold text-yellow-900">Verification Pending</h3>
+                    <p class="text-sm text-yellow-700">Your KYC documents are under review. This usually takes 24-48 hours.</p>
+                </div>
+            </div>
+            <div id="kycNotVerifiedBanner" class="bg-red-50 border border-red-200 rounded-lg p-6 mb-8 flex items-center gap-4 {% if provider.is_verified or provider.verification_status == 'pending' %}hidden{% endif %}">
+                <i class="fas fa-circle-xmark text-4xl text-red-600"></i>
+                <div>
+                    <h3 class="font-bold text-red-900">KYC Not Completed</h3>
+                    <p class="text-sm text-red-700">Complete KYC details and submit for verification.</p>
+                </div>
+            </div>
+
+            {% if messages %}
+            <div class="space-y-3 mb-6">
+                {% for message in messages %}
+                <div class="rounded-lg border px-4 py-3 text-sm {% if 'error' in message.tags %}border-red-200 bg-red-50 text-red-700{% elif 'success' in message.tags %}border-green-200 bg-green-50 text-green-700{% else %}border-blue-200 bg-blue-50 text-blue-700{% endif %}">
+                    {{ message }}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <form method="POST" enctype="multipart/form-data" class="bg-white rounded-lg p-8 shadow-sm border border-gray-100 space-y-6">
+                {% csrf_token %}
+
+                <!-- Aadhar -->
+                <div class="pb-6 border-b border-gray-100">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h3 class="font-bold text-gray-900 mb-1 flex items-center gap-2">
+                                <i class="fas fa-id-card text-emerald-600"></i>
+                                Aadhar Card <span class="text-red-500">*</span>
+                            </h3>
+                            <p class="text-sm text-gray-600">12-digit Aadhar number and clear photo are mandatory</p>
+                        </div>
+                        {% if provider.aadhar_verified %}
+                            <span class="text-emerald-600 font-bold text-sm">Verified</span>
+                        {% endif %}
+                    </div>
+                    <input type="text" name="aadhar_number" value="{{ provider.aadhar_number }}" placeholder="Enter 12-digit Aadhar number" maxlength="12" required class="w-full px-4 py-3 border border-gray-200 rounded-lg focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none">
+                    <div class="mt-4 grid gap-3 sm:grid-cols-2">
+                        <input type="file" name="aadhar_document" accept="image/*,.pdf" class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-emerald-50 file:text-emerald-700">
+                        {% if aadhar_doc %}
+                        <a href="{{ aadhar_doc.document_file.url }}" target="_blank" class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-emerald-50 text-emerald-700 rounded-lg font-semibold text-sm hover:bg-emerald-100 transition">
+                            <i class="fas fa-eye"></i> View uploaded Aadhaar
+                        </a>
+                        {% else %}
+                        <p class="text-sm text-red-600 flex items-center gap-2"><i class="fas fa-circle-exclamation"></i>Aadhaar photo not uploaded yet</p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- PAN -->
+                <div class="pb-6 border-b border-gray-100">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h3 class="font-bold text-gray-900 mb-1 flex items-center gap-2">
+                                <i class="fas fa-file text-emerald-600"></i>
+                                PAN Card <span class="text-red-500">*</span>
+                            </h3>
+                            <p class="text-sm text-gray-600">10-character PAN number and clear photo are mandatory</p>
+                        </div>
+                        {% if provider.pan_verified %}
+                            <span class="text-emerald-600 font-bold text-sm">Verified</span>
+                        {% endif %}
+                    </div>
+                    <input type="text" name="pan_number" value="{{ provider.pan_number }}" placeholder="Enter PAN number" maxlength="10" required class="w-full px-4 py-3 border border-gray-200 rounded-lg focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none">
+                    <div class="mt-4 grid gap-3 sm:grid-cols-2">
+                        <input type="file" name="pan_document" accept="image/*,.pdf" class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-emerald-50 file:text-emerald-700">
+                        {% if pan_doc %}
+                        <a href="{{ pan_doc.document_file.url }}" target="_blank" class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-emerald-50 text-emerald-700 rounded-lg font-semibold text-sm hover:bg-emerald-100 transition">
+                            <i class="fas fa-eye"></i> View uploaded PAN
+                        </a>
+                        {% else %}
+                        <p class="text-sm text-red-600 flex items-center gap-2"><i class="fas fa-circle-exclamation"></i>PAN photo not uploaded yet</p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Live Selfie -->
+                <div class="pb-6 border-b border-gray-100">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h3 class="font-bold text-gray-900 mb-1 flex items-center gap-2">
+                                <i class="fas fa-camera text-emerald-600"></i>
+                                Live Selfie <span class="text-red-500">*</span>
+                            </h3>
+                            <p class="text-sm text-gray-600">Only live camera capture is allowed (gallery upload blocked)</p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        <div class="border border-gray-200 rounded-lg p-4 bg-gray-50">
+                            <video id="selfieVideo" class="w-full h-52 bg-black rounded-lg object-cover hidden" autoplay playsinline></video>
+                            <canvas id="selfieCanvas" class="hidden"></canvas>
+                            <img id="selfiePreview" src="{% if selfie_doc %}{{ selfie_doc.document_file.url }}{% endif %}" class="w-full h-52 rounded-lg object-cover {% if not selfie_doc %}hidden{% endif %}" alt="Selfie preview">
+                            <p id="selfiePlaceholder" class="text-sm text-gray-500 h-52 flex items-center justify-center {% if selfie_doc %}hidden{% endif %}">
+                                No selfie captured yet
+                            </p>
+                            <div class="mt-3 flex flex-wrap gap-2">
+                                <button type="button" id="startSelfieCamera" class="px-4 py-2 rounded-lg bg-gray-900 text-white text-sm font-semibold hover:bg-black transition">Start Camera</button>
+                                <button type="button" id="captureSelfieBtn" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 transition">Capture</button>
+                                <button type="button" id="stopSelfieCamera" class="px-4 py-2 rounded-lg bg-gray-100 text-gray-700 text-sm font-semibold hover:bg-gray-200 transition">Stop</button>
+                            </div>
+                        </div>
+                        <div class="border border-gray-200 rounded-lg p-4">
+                            <label class="block text-sm font-semibold text-gray-800 mb-2">Live capture status</label>
+                            <input id="selfieFileInput" type="file" name="selfie_document" accept="image/*" class="hidden" tabindex="-1" aria-hidden="true">
+                            <input id="selfieCaptureSource" type="hidden" name="selfie_capture_source" value="">
+                            <p id="selfieStatusText" class="mt-2 text-sm text-red-600 flex items-center gap-2">
+                                <i class="fas fa-circle-exclamation"></i>Please capture live selfie before submitting KYC.
+                            </p>
+                            <p class="mt-2 text-xs text-gray-500">Tip: face should be clear, centered, and in good lighting.</p>
+                            {% if selfie_doc %}
+                            <a href="{{ selfie_doc.document_file.url }}" target="_blank" class="mt-3 inline-flex items-center gap-2 px-4 py-2 bg-emerald-50 text-emerald-700 rounded-lg font-semibold text-sm hover:bg-emerald-100 transition">
+                                <i class="fas fa-eye"></i> View last approved selfie
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bank Details -->
+                <div class="space-y-4">
+                    <h3 class="font-bold text-gray-900 flex items-center gap-2">
+                        <i class="fas fa-bank text-emerald-600"></i>
+                        Bank Account Details
+                    </h3>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Account Holder Name</label>
+                        <input type="text" name="bank_account_holder" value="{{ provider.bank_account_holder }}" class="w-full px-4 py-3 border border-gray-200 rounded-lg focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Account Number</label>
+                            <input type="text" name="bank_account_number" value="{{ provider.bank_account_number }}" placeholder="Account number" class="w-full px-4 py-3 border border-gray-200 rounded-lg focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">IFSC Code</label>
+                            <input type="text" name="bank_ifsc_code" value="{{ provider.bank_ifsc_code }}" placeholder="IFSC code" class="w-full px-4 py-3 border border-gray-200 rounded-lg focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <div class="flex gap-4 pt-6 border-t border-gray-100">
+                    <button type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 rounded-lg transition">
+                        <i class="fas fa-paper-plane mr-2"></i>Submit for Verification
+                    </button>
+                    <a href="{% url 'provider:dashboard' %}" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-900 font-semibold py-3 rounded-lg transition text-center">Skip for Now</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Mobile sidebar toggle
+        document.getElementById('sidebar-toggle')?.addEventListener('click', function() {
+            const sidebar = document.querySelector('aside');
+            sidebar.classList.toggle('hidden');
+        });
+
+        let selfieStream = null;
+        let selfieCaptured = false;
+
+        function setSelfieStatus(ok, text) {
+            const statusEl = document.getElementById('selfieStatusText');
+            if (!statusEl) return;
+            statusEl.className = ok
+                ? 'mt-2 text-sm text-emerald-700 flex items-center gap-2'
+                : 'mt-2 text-sm text-red-600 flex items-center gap-2';
+            statusEl.innerHTML = `${ok ? '<i class="fas fa-check-circle"></i>' : '<i class="fas fa-circle-exclamation"></i>'}${text}`;
+        }
+
+        function showSelfiePreview(url) {
+            const preview = document.getElementById('selfiePreview');
+            const placeholder = document.getElementById('selfiePlaceholder');
+            const video = document.getElementById('selfieVideo');
+            if (!preview || !placeholder) return;
+            preview.src = url;
+            preview.classList.remove('hidden');
+            placeholder.classList.add('hidden');
+            if (video) video.classList.add('hidden');
+        }
+
+        async function startSelfieCamera() {
+            const video = document.getElementById('selfieVideo');
+            if (!video || !navigator.mediaDevices?.getUserMedia) return;
+            selfieStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+            video.srcObject = selfieStream;
+            video.classList.remove('hidden');
+            document.getElementById('selfiePlaceholder')?.classList.add('hidden');
+            selfieCaptured = false;
+            const sourceInput = document.getElementById('selfieCaptureSource');
+            if (sourceInput) sourceInput.value = '';
+            setSelfieStatus(false, 'Camera is running. Capture selfie now.');
+        }
+
+        function stopSelfieCamera() {
+            if (!selfieStream) return;
+            selfieStream.getTracks().forEach((track) => track.stop());
+            selfieStream = null;
+        }
+
+        function captureSelfie() {
+            const video = document.getElementById('selfieVideo');
+            const canvas = document.getElementById('selfieCanvas');
+            const fileInput = document.getElementById('selfieFileInput');
+            if (!video || !canvas || !fileInput || !video.videoWidth || !video.videoHeight) {
+                setSelfieStatus(false, 'Start camera and wait, then capture selfie.');
+                return;
+            }
+
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return;
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+            canvas.toBlob((blob) => {
+                if (!blob) return;
+                const file = new File([blob], 'selfie-capture.jpg', { type: 'image/jpeg' });
+                const dt = new DataTransfer();
+                dt.items.add(file);
+                fileInput.files = dt.files;
+                const sourceInput = document.getElementById('selfieCaptureSource');
+                if (sourceInput) sourceInput.value = 'live_camera';
+                selfieCaptured = true;
+                showSelfiePreview(URL.createObjectURL(blob));
+                setSelfieStatus(true, 'Live selfie captured. You can submit KYC now.');
+                stopSelfieCamera();
+            }, 'image/jpeg', 0.92);
+        }
+
+        function getCsrfToken(name = 'csrftoken') {
+            const cookieValue = document.cookie
+                .split('; ')
+                .find(row => row.startsWith(`${name}=`));
+            return cookieValue ? decodeURIComponent(cookieValue.split('=')[1]) : '';
+        }
+
+        function escapeHtml(value) {
+            return String(value || '')
+                .replaceAll('&', '&amp;')
+                .replaceAll('<', '&lt;')
+                .replaceAll('>', '&gt;')
+                .replaceAll('"', '&quot;')
+                .replaceAll("'", '&#39;');
+        }
+
+        function formatRelativeTime(isoDate) {
+            const then = new Date(isoDate);
+            if (Number.isNaN(then.getTime())) return '';
+            const seconds = Math.max(1, Math.floor((Date.now() - then.getTime()) / 1000));
+            if (seconds < 60) return `${seconds}s ago`;
+            const minutes = Math.floor(seconds / 60);
+            if (minutes < 60) return `${minutes}m ago`;
+            const hours = Math.floor(minutes / 60);
+            if (hours < 24) return `${hours}h ago`;
+            return `${Math.floor(hours / 24)}d ago`;
+        }
+
+        function renderProviderNotifications(items) {
+            const list = document.getElementById('providerNotificationList');
+            if (!list) return;
+
+            if (!items || items.length === 0) {
+                list.innerHTML = `
+                    <div class="px-4 py-8 text-center text-sm text-gray-500">
+                        No notifications yet
+                    </div>
+                `;
+                return;
+            }
+
+            list.innerHTML = items.map((item) => `
+                <a href="${escapeHtml(item.action_url || '#')}" class="block px-4 py-3 hover:bg-gray-50 transition-colors">
+                    <div class="flex items-start gap-3">
+                        <div class="w-9 h-9 rounded-xl flex items-center justify-center ${escapeHtml(item.icon_bg_class || 'bg-gray-100 text-gray-600')}">
+                            <i class="fas ${escapeHtml(item.icon || 'fa-bell')} text-sm"></i>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2">
+                                <p class="text-sm font-semibold text-gray-900 truncate">${escapeHtml(item.title)}</p>
+                                ${item.is_read ? '' : '<span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>'}
+                            </div>
+                            <p class="text-xs text-gray-600 mt-0.5">${escapeHtml(item.message)}</p>
+                            <p class="text-[11px] text-gray-400 mt-1">${formatRelativeTime(item.created_at)}</p>
+                        </div>
+                    </div>
+                </a>
+            `).join('');
+        }
+
+        async function loadProviderNotifications() {
+            try {
+                const response = await fetch("{% url 'provider:api_notification_summary' %}", {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                });
+                const data = await response.json();
+                if (!data.success) return;
+
+                const badge = document.getElementById('providerNotificationBadge');
+                if (badge) {
+                    if (data.unread_count > 0) {
+                        badge.textContent = data.unread_count > 99 ? '99+' : String(data.unread_count);
+                        badge.classList.remove('hidden');
+                    } else {
+                        badge.classList.add('hidden');
+                    }
+                }
+
+                renderProviderNotifications(data.notifications || []);
+            } catch (error) {
+                console.error('Failed to load provider notifications:', error);
+            }
+        }
+
+        async function loadProviderKycLiveStatus() {
+            try {
+                const response = await fetch("{% url 'provider:api_dashboard_stats' %}", {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                });
+                const data = await response.json();
+                if (!data.success || !data.stats) return;
+
+                const completedBanner = document.getElementById('kycCompletedBanner');
+                const pendingBanner = document.getElementById('kycPendingBanner');
+                const notVerifiedBanner = document.getElementById('kycNotVerifiedBanner');
+                const kycSidebarBadge = document.getElementById('providerKycSidebarBadge');
+
+                if (completedBanner) completedBanner.classList.toggle('hidden', !data.stats.is_verified);
+                if (pendingBanner) pendingBanner.classList.toggle('hidden', data.stats.is_verified || data.stats.verification_status !== 'pending');
+                if (notVerifiedBanner) notVerifiedBanner.classList.toggle('hidden', data.stats.is_verified || data.stats.verification_status === 'pending');
+
+                if (kycSidebarBadge) {
+                    if (data.stats.is_verified) {
+                        kycSidebarBadge.textContent = 'Verified';
+                        kycSidebarBadge.className = 'ml-auto text-xs bg-green-100 text-green-800 px-2 py-1 rounded-full font-semibold';
+                    } else if (data.stats.verification_status === 'pending') {
+                        kycSidebarBadge.textContent = 'Pending';
+                        kycSidebarBadge.className = 'ml-auto text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full font-semibold';
+                    } else {
+                        kycSidebarBadge.textContent = 'Not Verified';
+                        kycSidebarBadge.className = 'ml-auto text-xs bg-red-100 text-red-800 px-2 py-1 rounded-full font-semibold';
+                    }
+                }
+            } catch (error) {
+                console.error('Failed to load provider KYC live status:', error);
+            }
+        }
+
+        async function markProviderNotificationsRead() {
+            try {
+                const token = getCsrfToken();
+                await fetch("{% url 'provider:api_mark_notifications_read' %}", {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': token,
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                });
+                await loadProviderNotifications();
+            } catch (error) {
+                console.error('Failed to mark provider notifications read:', error);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const startBtn = document.getElementById('startSelfieCamera');
+            const captureBtn = document.getElementById('captureSelfieBtn');
+            const stopBtn = document.getElementById('stopSelfieCamera');
+            const kycForm = document.querySelector('form[enctype="multipart/form-data"]');
+
+            startBtn?.addEventListener('click', async () => {
+                try {
+                    await startSelfieCamera();
+                } catch (error) {
+                    console.error('Unable to access camera:', error);
+                    setSelfieStatus(false, 'Camera access failed. Please allow camera permission and try again.');
+                }
+            });
+            captureBtn?.addEventListener('click', captureSelfie);
+            stopBtn?.addEventListener('click', () => {
+                stopSelfieCamera();
+                document.getElementById('selfieVideo')?.classList.add('hidden');
+                if (!selfieCaptured) {
+                    setSelfieStatus(false, 'Camera stopped. Start again and capture selfie.');
+                }
+            });
+
+            kycForm?.addEventListener('submit', (event) => {
+                const source = document.getElementById('selfieCaptureSource')?.value || '';
+                const hasFile = (document.getElementById('selfieFileInput')?.files?.length || 0) > 0;
+                if (!hasFile || source !== 'live_camera') {
+                    event.preventDefault();
+                    setSelfieStatus(false, 'Please capture live selfie before submitting KYC.');
+                }
+            });
+
+            loadProviderKycLiveStatus();
+            loadProviderNotifications();
+
+            const bell = document.getElementById('providerNotificationBell');
+            const panel = document.getElementById('providerNotificationPanel');
+            const markReadBtn = document.getElementById('providerNotificationMarkRead');
+
+            if (bell && panel) {
+                bell.addEventListener('click', async (event) => {
+                    event.stopPropagation();
+                    panel.classList.toggle('hidden');
+                    if (!panel.classList.contains('hidden')) {
+                        await markProviderNotificationsRead();
+                    }
+                });
+            }
+
+            if (markReadBtn) {
+                markReadBtn.addEventListener('click', async (event) => {
+                    event.preventDefault();
+                    await markProviderNotificationsRead();
+                });
+            }
+
+            document.addEventListener('click', (event) => {
+                if (!panel || panel.classList.contains('hidden')) return;
+                const wrapper = panel.parentElement;
+                if (wrapper && !wrapper.contains(event.target)) {
+                    panel.classList.add('hidden');
+                }
+            });
+        });
+
+        window.addEventListener('beforeunload', () => {
+            stopSelfieCamera();
+        });
+
+        setInterval(loadProviderKycLiveStatus, 10000);
+        setInterval(loadProviderNotifications, 10000);
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) {
+                loadProviderKycLiveStatus();
+                loadProviderNotifications();
+            }
+        });
+    </script>
+</body>
+
+</html>
+

@@ -1,0 +1,1040 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Bookings | HouseAid</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'royal': {
+                            50: '#eff6ff', 100: '#dbeafe', 200: '#bfdbfe', 300: '#93c5fd',
+                            400: '#60a5fa', 500: '#3b82f6', 600: '#2563eb', 700: '#1d4ed8',
+                            800: '#1e40af', 900: '#1e3a8a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .status-badge {
+            animation: slideIn 0.3s ease;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .booking-card:hover {
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 font-sans antialiased">
+    <div class="min-h-screen">
+        <!-- Header -->
+        <div class="bg-white border-b border-gray-100">
+            <div class="max-w-6xl mx-auto px-4 py-6 flex items-center justify-between">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-900">My Bookings</h1>
+                    <p class="text-gray-500 text-sm mt-1" id="bookings-status">View and manage your service bookings</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button id="openBookServiceModal" class="flex items-center gap-2 px-4 py-2 bg-royal-600 text-white rounded-lg hover:bg-royal-700 transition-colors font-medium">
+                        <i class="fas fa-plus text-sm"></i> Book Service
+                    </button>
+                    <a href="{% url 'users:dashboard' %}" class="flex items-center gap-2 px-4 py-2 bg-royal-50 text-royal-600 rounded-lg hover:bg-royal-100 transition-colors font-medium">
+                        <i class="fas fa-arrow-left text-sm"></i> Back to Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <main class="max-w-6xl mx-auto px-4 py-8">
+            <!-- Filter Tabs -->
+            <div class="flex gap-2 mb-6 border-b border-gray-200">
+                <button class="filter-tab px-4 py-3 text-sm font-medium border-b-2 border-royal-600 text-royal-600 transition-all" data-filter="all">
+                    <i class="fas fa-clock mr-2"></i>All Bookings
+                </button>
+                <button class="filter-tab px-4 py-3 text-sm font-medium border-b-2 border-transparent text-gray-600 hover:text-gray-900 transition-all" data-filter="pending">
+                    <i class="fas fa-hourglass-start mr-2"></i>Pending
+                </button>
+                <button class="filter-tab px-4 py-3 text-sm font-medium border-b-2 border-transparent text-gray-600 hover:text-gray-900 transition-all" data-filter="completed">
+                    <i class="fas fa-check-circle mr-2"></i>Completed
+                </button>
+                <button class="filter-tab px-4 py-3 text-sm font-medium border-b-2 border-transparent text-gray-600 hover:text-gray-900 transition-all" data-filter="cancelled">
+                    <i class="fas fa-ban mr-2"></i>Cancelled
+                </button>
+            </div>
+
+            <!-- Loading Skeleton -->
+            <div class="space-y-4" id="bookings-skeleton">
+                <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-100 animate-pulse">
+                    <div class="flex items-center gap-4 mb-4">
+                        <div class="w-12 h-12 bg-gray-200 rounded-full"></div>
+                        <div class="flex-1">
+                            <div class="h-4 bg-gray-200 rounded w-32 mb-2"></div>
+                            <div class="h-3 bg-gray-100 rounded w-24"></div>
+                        </div>
+                    </div>
+                    <div class="h-10 bg-gray-100 rounded"></div>
+                </div>
+                <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-100 animate-pulse">
+                    <div class="flex items-center gap-4 mb-4">
+                        <div class="w-12 h-12 bg-gray-200 rounded-full"></div>
+                        <div class="flex-1">
+                            <div class="h-4 bg-gray-200 rounded w-32 mb-2"></div>
+                            <div class="h-3 bg-gray-100 rounded w-24"></div>
+                        </div>
+                    </div>
+                    <div class="h-10 bg-gray-100 rounded"></div>
+                </div>
+            </div>
+
+            <!-- Bookings Container -->
+            <div class="space-y-4" id="bookings-container" style="display: none;">
+                <!-- Populated by JavaScript -->
+            </div>
+
+            <!-- Empty State -->
+            <div class="text-center py-16 bg-white rounded-xl border border-gray-100" id="bookings-empty" style="display: none;">
+                <i class="fas fa-inbox text-5xl text-gray-300 mb-4"></i>
+                <h3 class="text-xl font-semibold text-gray-900 mb-2">No bookings found</h3>
+                <p class="text-gray-500 mb-6">You don't have any bookings yet. Start by booking a service!</p>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="border-t border-gray-100 bg-white mt-12">
+            <div class="max-w-6xl mx-auto px-4 py-6">
+                <div class="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-gray-500">
+                    <p>&copy; 2024 HouseAid. All rights reserved.</p>
+                    <div class="flex items-center gap-6">
+                        <a href="#" class="hover:text-royal-600 transition-colors">Privacy Policy</a>
+                        <a href="#" class="hover:text-royal-600 transition-colors">Terms of Service</a>
+                        <a href="#" class="hover:text-royal-600 transition-colors">Contact</a>
+                    </div>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <div id="bookServiceModal" class="fixed inset-0 bg-black/40 z-40 hidden overflow-y-auto">
+        <div class="min-h-screen flex items-center justify-center p-4">
+            <div class="w-full max-w-3xl max-h-[90vh] bg-white rounded-2xl shadow-xl border border-gray-100 flex flex-col overflow-hidden">
+                <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+                    <h3 class="text-lg font-bold text-gray-900">Create Booking</h3>
+                    <button id="closeBookServiceModal" class="text-gray-500 hover:text-gray-700"><i class="fas fa-times"></i></button>
+                </div>
+                <form id="bookServiceForm" class="p-6 space-y-4 overflow-y-auto">
+                    {% csrf_token %}
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Service</label>
+                        <select id="bookingServiceSelect" class="w-full px-3 py-2 border border-gray-200 rounded-lg" required></select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Provider</label>
+                        <select id="bookingProviderSelect" class="w-full px-3 py-2 border border-gray-200 rounded-lg" required></select>
+                        <p id="providerRealtimeHint" class="mt-1 text-xs text-gray-500">Live availability is updating...</p>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Date</label>
+                            <input id="modalBookingDate" type="date" class="w-full px-3 py-2 border border-gray-200 rounded-lg" required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Time</label>
+                            <select id="modalBookingTime" class="w-full px-3 py-2 border border-gray-200 rounded-lg" required></select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Address</label>
+                        <input id="modalBookingAddress" type="text" class="w-full px-3 py-2 border border-gray-200 rounded-lg" placeholder="Enter service address" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Notes (optional)</label>
+                        <textarea id="modalBookingNotes" class="w-full px-3 py-2 border border-gray-200 rounded-lg" rows="3" placeholder="Special instructions"></textarea>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="sm:col-span-2 bg-gray-50 border border-gray-200 rounded-xl p-4">
+                            <p class="text-sm font-semibold text-gray-800 mb-2">Bill Summary</p>
+                            <div class="space-y-1 text-sm">
+                                <div class="flex items-center justify-between text-gray-600"><span>Service Amount</span><span id="billServiceAmount">₹0.00</span></div>
+                                <div class="flex items-center justify-between text-gray-600"><span>Visit Charges</span><span id="billVisitFee">₹0.00</span></div>
+                                <div class="flex items-center justify-between text-gray-600"><span>GST (<span id="billGstRate">0</span>%)</span><span id="billGstAmount">₹0.00</span></div>
+                                <div class="flex items-center justify-between pt-2 mt-2 border-t border-gray-200 font-semibold text-gray-900"><span>Total</span><span id="billTotalAmount">₹0.00</span></div>
+                            </div>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Payment Method</label>
+                            <select id="bookingPaymentMethod" class="w-full px-3 py-2 border border-gray-200 rounded-lg" required>
+                                <option value="cash">Cash on Service</option>
+                                <option value="upi">UPI</option>
+                                <option value="card">Card</option>
+                                <option value="netbanking">Net Banking</option>
+                            </select>
+                            <p id="paymentMethodHint" class="mt-1 text-xs text-gray-500">For online payment methods, you will be redirected to checkout after booking.</p>
+                        </div>
+                    </div>
+                    <div id="modalBookingMessage" class="text-sm hidden"></div>
+                    <div class="flex justify-end gap-3 pt-2">
+                        <button type="button" id="cancelBookService" class="px-4 py-2 border border-gray-200 rounded-lg text-gray-600 hover:bg-gray-50">Cancel</button>
+                        <button type="submit" class="px-5 py-2 bg-royal-600 text-white rounded-lg hover:bg-royal-700 font-semibold">Create Booking</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div id="cancelBookingModal" class="fixed inset-0 bg-black/40 z-50 hidden">
+        <div class="min-h-screen flex items-center justify-center p-4">
+            <div class="w-full max-w-md bg-white rounded-2xl shadow-xl border border-gray-100">
+                <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+                    <h3 class="text-lg font-bold text-gray-900">Cancel Booking</h3>
+                    <button id="closeCancelBookingModal" class="text-gray-500 hover:text-gray-700"><i class="fas fa-times"></i></button>
+                </div>
+                <div class="p-5 space-y-4">
+                    <p class="text-sm text-gray-600">Why are you cancelling this booking?</p>
+                    <div id="cancelReasonGroup" class="space-y-2 text-sm">
+                        <label class="flex items-center gap-2"><input type="radio" name="cancelReason" value="Changed my plan"> Changed my plan</label>
+                        <label class="flex items-center gap-2"><input type="radio" name="cancelReason" value="Found another provider"> Found another provider</label>
+                        <label class="flex items-center gap-2"><input type="radio" name="cancelReason" value="Wrong service selected"> Wrong service selected</label>
+                        <label class="flex items-center gap-2"><input type="radio" name="cancelReason" value="Price is too high"> Price is too high</label>
+                        <label class="flex items-center gap-2"><input type="radio" name="cancelReason" value="Provider delay"> Provider delay</label>
+                        <label class="flex items-center gap-2"><input type="radio" name="cancelReason" value="Other"> Other</label>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Additional Note (optional)</label>
+                        <textarea id="cancelBookingNote" class="w-full px-3 py-2 border border-gray-200 rounded-lg" rows="3" placeholder="Tell us more..."></textarea>
+                    </div>
+                    <div id="cancelBookingMessage" class="hidden text-sm"></div>
+                    <div class="flex justify-end gap-2">
+                        <button id="cancelBookingBackBtn" type="button" class="px-4 py-2 border border-gray-200 rounded-lg text-gray-600 hover:bg-gray-50">Back</button>
+                        <button id="confirmCancelBookingBtn" type="button" class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 font-semibold">Confirm Cancel</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="reviewBookingModal" class="fixed inset-0 bg-black/40 z-50 hidden">
+        <div class="min-h-screen flex items-center justify-center p-4">
+            <div class="w-full max-w-md bg-white rounded-2xl shadow-xl border border-gray-100">
+                <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+                    <h3 class="text-lg font-bold text-gray-900">Rate & Review Provider</h3>
+                    <button id="closeReviewBookingModal" class="text-gray-500 hover:text-gray-700"><i class="fas fa-times"></i></button>
+                </div>
+                <div class="p-5 space-y-4">
+                    <p class="text-sm text-gray-600">How was your service experience?</p>
+                    <div class="flex items-center gap-2 text-2xl">
+                        <button type="button" class="review-star text-gray-300" data-rating="1"><i class="fas fa-star"></i></button>
+                        <button type="button" class="review-star text-gray-300" data-rating="2"><i class="fas fa-star"></i></button>
+                        <button type="button" class="review-star text-gray-300" data-rating="3"><i class="fas fa-star"></i></button>
+                        <button type="button" class="review-star text-gray-300" data-rating="4"><i class="fas fa-star"></i></button>
+                        <button type="button" class="review-star text-gray-300" data-rating="5"><i class="fas fa-star"></i></button>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Review (optional)</label>
+                        <textarea id="reviewBookingComment" class="w-full px-3 py-2 border border-gray-200 rounded-lg" rows="3" placeholder="Write your review..."></textarea>
+                    </div>
+                    <div id="reviewBookingMessage" class="hidden text-sm"></div>
+                    <div class="flex justify-end gap-2">
+                        <button id="reviewBookingBackBtn" type="button" class="px-4 py-2 border border-gray-200 rounded-lg text-gray-600 hover:bg-gray-50">Back</button>
+                        <button id="confirmReviewBookingBtn" type="button" class="px-4 py-2 bg-royal-600 text-white rounded-lg hover:bg-royal-700 font-semibold">Submit Review</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentFilter = 'all';
+        let bookingModalRealtimeTimer = null;
+        let serviceLoadToken = 0;
+        let providerLoadToken = 0;
+        let serviceOptionsLoadPromise = null;
+        let servicePricingMap = {};
+        let pendingCancelBookingId = null;
+        let bookingStatusSnapshot = {};
+        let pendingReviewBookingId = null;
+        let pendingReviewRating = 0;
+
+        function formatInr(value) {
+            const number = Number(value || 0);
+            return `₹${number.toFixed(2)}`;
+        }
+
+        function escapeHtml(value) {
+            return String(value || '')
+                .replaceAll('&', '&amp;')
+                .replaceAll('<', '&lt;')
+                .replaceAll('>', '&gt;')
+                .replaceAll('"', '&quot;')
+                .replaceAll("'", '&#39;');
+        }
+
+        function updateBillSummary(serviceId) {
+            const pricing = servicePricingMap[String(serviceId)] || {};
+            const basePrice = Number(pricing.base_price || 0);
+            const visitFee = Number(pricing.visit_fee || 0);
+            const gstRate = Number(pricing.tax_percentage || 0);
+            const gstAmount = Number(pricing.tax_amount || 0);
+            const total = Number(pricing.total_price || (basePrice + visitFee + gstAmount));
+
+            document.getElementById('billServiceAmount').textContent = formatInr(basePrice);
+            document.getElementById('billVisitFee').textContent = formatInr(visitFee);
+            document.getElementById('billGstRate').textContent = gstRate.toFixed(0);
+            document.getElementById('billGstAmount').textContent = formatInr(gstAmount);
+            document.getElementById('billTotalAmount').textContent = formatInr(total);
+        }
+
+        async function fetchJsonWithTimeout(url, options = {}, timeoutMs = 10000) {
+            const timeoutPromise = new Promise((_, reject) => {
+                setTimeout(() => reject(new Error('Request timed out')), timeoutMs);
+            });
+            const response = await Promise.race([fetch(url, options), timeoutPromise]);
+            const data = await response.json();
+            return { response, data };
+        }
+
+        // Get Status Badge Color
+        function getStatusColor(status) {
+            const colors = {
+                'pending': { bg: 'bg-yellow-100', text: 'text-yellow-700', icon: 'fas fa-hourglass-start' },
+                'accepted': { bg: 'bg-blue-100', text: 'text-blue-700', icon: 'fas fa-check' },
+                'in_progress': { bg: 'bg-indigo-100', text: 'text-indigo-700', icon: 'fas fa-tools' },
+                'completed': { bg: 'bg-green-100', text: 'text-green-700', icon: 'fas fa-check-circle' },
+                'cancelled': { bg: 'bg-red-100', text: 'text-red-700', icon: 'fas fa-ban' },
+                'rejected': { bg: 'bg-red-100', text: 'text-red-700', icon: 'fas fa-user-slash' }
+            };
+            return colors[status] || colors['pending'];
+        }
+
+        function extractProviderReason(notes) {
+            const text = String(notes || '');
+            const lines = text.split('\n').map((line) => line.trim()).filter(Boolean);
+            const reasonLine = lines.find((line) =>
+                line.startsWith('Provider rejected request:') ||
+                line.startsWith('Provider cancellation reason:')
+            );
+            if (!reasonLine) return '';
+            return reasonLine.split(':').slice(1).join(':').trim();
+        }
+
+        // Load Bookings
+        async function loadBookings(filter = 'all') {
+            try {
+                const url = new URL("{% url 'users:api_user_bookings' %}", window.location.origin);
+                url.searchParams.append('status', filter);
+
+                const response = await fetch(url.toString(), {
+                    method: 'GET',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+
+                const data = await response.json();
+                const container = document.getElementById('bookings-container');
+                const skeleton = document.getElementById('bookings-skeleton');
+                const emptyState = document.getElementById('bookings-empty');
+
+                skeleton.style.display = 'none';
+
+                if (data.bookings && data.bookings.length > 0) {
+                    container.innerHTML = '';
+                    
+                    data.bookings.forEach((booking, index) => {
+                        const statusBadge = getStatusColor(booking.status);
+                        const avatarInitials = booking.provider.avatar_initials || '?';
+                        const isPending = String(booking.status || '').toLowerCase() === 'pending';
+                        const isAccepted = String(booking.status || '').toLowerCase() === 'accepted';
+                        const isRejected = String(booking.status || '').toLowerCase() === 'rejected';
+                        const canCancel = !!booking.can_cancel;
+                        const showActionCancel = canCancel && !isPending;
+                        const bookingDate = new Date(booking.booking_date);
+                        const dateString = bookingDate.toLocaleDateString('en-IN', { 
+                            month: 'short', 
+                            day: 'numeric', 
+                            year: 'numeric' 
+                        });
+                        const providerReason = extractProviderReason(booking.notes);
+                        const waitingPanel = isPending
+                            ? `<div class="mb-4 p-4 rounded-xl border border-amber-200 bg-amber-50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                                    <div>
+                                        <p class="text-sm font-semibold text-amber-800"><i class="fas fa-hourglass-half mr-2"></i>Waiting for provider response</p>
+                                        <p class="text-xs text-amber-700 mt-1">Provider will accept or reject your booking request soon. This updates in real-time.</p>
+                                    </div>
+                                    ${canCancel ? `<button onclick="cancelBooking(${booking.id})" class="inline-flex items-center gap-2 px-3 py-2 border border-red-200 text-red-700 text-xs font-semibold rounded-lg hover:bg-red-50 transition-colors">
+                                        <i class="fas fa-ban"></i> Cancel Booking
+                                    </button>` : ''}
+                               </div>`
+                            : isAccepted
+                                ? `<div class="mb-4 p-4 rounded-xl border border-blue-200 bg-blue-50">
+                                        <p class="text-sm font-semibold text-blue-800"><i class="fas fa-check-circle mr-2"></i>Provider accepted your request</p>
+                                        <p class="text-xs text-blue-700 mt-1">${booking.can_pay_now ? 'Complete payment now to confirm service schedule.' : 'Your booking is confirmed. Continue with service process from View Details.'}</p>
+                                   </div>`
+                                : isRejected
+                                    ? `<div class="mb-4 p-4 rounded-xl border border-red-200 bg-red-50">
+                                            <p class="text-sm font-semibold text-red-800"><i class="fas fa-times-circle mr-2"></i>Provider rejected this request</p>
+                                            <p class="text-xs text-red-700 mt-1">${escapeHtml(providerReason || 'You can book another provider using Book Service.')}</p>
+                                       </div>`
+                                    : '';
+
+                        const previousStatus = bookingStatusSnapshot[booking.id];
+                        if (previousStatus && previousStatus !== booking.status) {
+                            const statusText = document.getElementById('bookings-status');
+                            if (statusText) {
+                                statusText.textContent = `Booking #HA-${booking.id} updated: ${booking.status_display}`;
+                            }
+                        }
+                        bookingStatusSnapshot[booking.id] = booking.status;
+
+                        const bookingHTML = `
+                            <div class="bg-white rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition-all booking-card overflow-hidden">
+                                <div class="p-6">
+                                    <div class="flex items-start justify-between mb-4">
+                                        <div class="flex items-center gap-4 flex-1">
+                                            <div class="w-14 h-14 bg-gradient-to-br from-blue-400 to-blue-600 rounded-full flex items-center justify-center text-white text-sm font-bold">
+                                                ${avatarInitials}
+                                            </div>
+                                            <div class="flex-1">
+                                                <h3 class="text-lg font-semibold text-gray-900">${booking.service_title}</h3>
+                                                <p class="text-sm text-gray-500">with <strong>${booking.provider.name}</strong></p>
+                                                <div class="flex items-center gap-2 mt-1">
+                                                    <i class="fas fa-calendar text-gray-400 text-xs"></i>
+                                                    <span class="text-xs text-gray-500">${dateString} at ${booking.booking_time}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <span class="status-badge px-3 py-1 ${statusBadge.bg} ${statusBadge.text} text-sm font-semibold rounded-full flex items-center gap-1">
+                                            <i class="${statusBadge.icon}"></i> ${booking.status_display}
+                                        </span>
+                                    </div>
+                                    ${waitingPanel}
+
+                                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 pt-4 border-t border-gray-100">
+                                        <div>
+                                            <p class="text-xs text-gray-500 uppercase font-medium mb-1">Amount</p>
+                                            <p class="text-lg font-bold text-gray-900">₹${booking.total_amount}</p>
+                                        </div>
+                                        <div>
+                                            <p class="text-xs text-gray-500 uppercase font-medium mb-1">Provider Rating</p>
+                                            <p class="text-lg font-bold text-yellow-500"><i class="fas fa-star text-yellow-400"></i> ${booking.provider.rating}</p>
+                                        </div>
+                                        <div>
+                                            <p class="text-xs text-gray-500 uppercase font-medium mb-1">Booked On</p>
+                                            <p class="text-sm text-gray-900">${new Date(booking.created_at).toLocaleDateString('en-IN')}</p>
+                                        </div>
+                                        <div class="text-right flex flex-col sm:flex-row sm:justify-end gap-2">
+                                            ${showActionCancel ? `<button onclick="cancelBooking(${booking.id})" class="inline-flex items-center gap-2 px-4 py-2 border border-red-200 text-red-600 text-sm font-semibold rounded-lg hover:bg-red-50 transition-colors"><i class="fas fa-ban text-xs"></i> Cancel</button>` : ''}
+                                            ${booking.can_pay_now ? `<a href="${booking.checkout_url}" class="inline-flex items-center gap-2 px-4 py-2 border border-royal-200 text-royal-700 text-sm font-semibold rounded-lg hover:bg-royal-50 transition-colors"><i class="fas fa-credit-card text-xs"></i> Pay Now</a>` : ''}
+                                            ${booking.can_review ? `<button onclick="openReviewBookingModal(${booking.id})" class="inline-flex items-center gap-2 px-4 py-2 border border-amber-200 text-amber-700 text-sm font-semibold rounded-lg hover:bg-amber-50 transition-colors"><i class="fas fa-star text-xs"></i> Rate & Review</button>` : ''}
+                                            ${booking.has_review ? `<span class="inline-flex items-center gap-2 px-4 py-2 border border-gray-200 text-gray-600 text-sm font-semibold rounded-lg bg-gray-50"><i class="fas fa-check-circle text-xs text-green-600"></i> Reviewed (${booking.my_rating}/5)</span>` : ''}
+                                            ${booking.can_download_receipt ? `<a href="${booking.receipt_url}" class="inline-flex items-center gap-2 px-4 py-2 border border-green-200 text-green-700 text-sm font-semibold rounded-lg hover:bg-green-50 transition-colors"><i class="fas fa-download text-xs"></i> Receipt</a>` : ''}
+                                            <a href="/bookings/${booking.id}/" class="inline-flex items-center gap-2 px-4 py-2 bg-royal-600 text-white text-sm font-semibold rounded-lg hover:bg-royal-700 transition-colors">
+                                                View Details <i class="fas fa-arrow-right text-xs"></i>
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                        container.innerHTML += bookingHTML;
+                    });
+
+                    container.style.display = 'block';
+                    emptyState.style.display = 'none';
+                } else {
+                    container.style.display = 'none';
+                    emptyState.style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Error loading bookings:', error);
+                document.getElementById('bookings-skeleton').style.display = 'none';
+                document.getElementById('bookings-empty').style.display = 'block';
+            }
+        }
+
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        function setModalMessage(text, isError = false) {
+            const el = document.getElementById('modalBookingMessage');
+            el.className = `text-sm p-2 rounded-lg border ${isError ? 'text-red-700 bg-red-50 border-red-200' : 'text-green-700 bg-green-50 border-green-200'}`;
+            el.textContent = text;
+            el.style.display = 'block';
+        }
+
+        function setCancelModalMessage(text, isError = false) {
+            const el = document.getElementById('cancelBookingMessage');
+            el.className = `text-sm p-2 rounded-lg border ${isError ? 'text-red-700 bg-red-50 border-red-200' : 'text-green-700 bg-green-50 border-green-200'}`;
+            el.textContent = text;
+            el.style.display = 'block';
+        }
+
+        function setReviewModalMessage(text, isError = false) {
+            const el = document.getElementById('reviewBookingMessage');
+            el.className = `text-sm p-2 rounded-lg border ${isError ? 'text-red-700 bg-red-50 border-red-200' : 'text-green-700 bg-green-50 border-green-200'}`;
+            el.textContent = text;
+            el.style.display = 'block';
+        }
+
+        function pad2(value) {
+            return String(value).padStart(2, '0');
+        }
+
+        function formatDateInputValue(date) {
+            return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+        }
+
+        function formatTimeInputValue(date) {
+            return `${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
+        }
+
+        function roundUpToNextHour(date) {
+            const next = new Date(date);
+            next.setMinutes(0, 0, 0);
+            next.setHours(next.getHours() + 1);
+            return next;
+        }
+
+        function formatTimeLabel(hour24) {
+            const suffix = hour24 >= 12 ? 'PM' : 'AM';
+            const hour12 = hour24 % 12 || 12;
+            return `${hour12}:00 ${suffix}`;
+        }
+
+        function configureBookingDateTimeInputs() {
+            const dateInput = document.getElementById('modalBookingDate');
+            const timeInput = document.getElementById('modalBookingTime');
+            const now = new Date();
+            const today = formatDateInputValue(now);
+            const earliestTime = roundUpToNextHour(now);
+            const baseMinTime = '07:00';
+            const baseMaxTime = '21:00';
+            let selectedDate = dateInput.value || today;
+
+            dateInput.min = today;
+            if (!dateInput.value || dateInput.value < today) {
+                dateInput.value = today;
+                selectedDate = today;
+            }
+
+            const computedTodayMin = formatTimeInputValue(earliestTime) > baseMinTime ? formatTimeInputValue(earliestTime) : baseMinTime;
+            if (selectedDate === today && computedTodayMin > baseMaxTime) {
+                const tomorrow = new Date(now);
+                tomorrow.setDate(tomorrow.getDate() + 1);
+                dateInput.value = formatDateInputValue(tomorrow);
+                selectedDate = dateInput.value;
+            }
+
+            const minTime = selectedDate === today ? computedTodayMin : baseMinTime;
+            const previousValue = timeInput.value;
+            const minHour = Number(minTime.split(':')[0]);
+            const maxHour = Number(baseMaxTime.split(':')[0]);
+            const slots = [];
+
+            for (let hour = minHour; hour <= maxHour; hour += 1) {
+                const value = `${pad2(hour)}:00`;
+                slots.push(`<option value="${value}">${formatTimeLabel(hour)}</option>`);
+            }
+
+            timeInput.innerHTML = slots.length
+                ? slots.join('')
+                : '<option value="">No time slots available</option>';
+
+            if (slots.length === 0) {
+                timeInput.value = '';
+                return;
+            }
+
+            if (previousValue && Array.from(timeInput.options).some((option) => option.value === previousValue)) {
+                timeInput.value = previousValue;
+            } else {
+                timeInput.value = timeInput.options[0].value;
+            }
+        }
+
+        function toggleCancelBookingModal(show, bookingId = null) {
+            const modal = document.getElementById('cancelBookingModal');
+            modal.style.display = show ? 'block' : 'none';
+            if (show) {
+                pendingCancelBookingId = bookingId;
+                document.querySelectorAll('input[name="cancelReason"]').forEach((radio) => { radio.checked = false; });
+                document.getElementById('cancelBookingNote').value = '';
+                document.getElementById('cancelBookingMessage').style.display = 'none';
+            } else {
+                pendingCancelBookingId = null;
+            }
+        }
+
+        async function cancelBooking(bookingId) {
+            toggleCancelBookingModal(true, bookingId);
+        }
+
+        function renderReviewStars(rating) {
+            document.querySelectorAll('.review-star').forEach((btn) => {
+                const starRating = Number(btn.dataset.rating || 0);
+                if (starRating <= rating) {
+                    btn.classList.remove('text-gray-300');
+                    btn.classList.add('text-yellow-400');
+                } else {
+                    btn.classList.add('text-gray-300');
+                    btn.classList.remove('text-yellow-400');
+                }
+            });
+        }
+
+        function toggleReviewBookingModal(show, bookingId = null) {
+            const modal = document.getElementById('reviewBookingModal');
+            modal.style.display = show ? 'block' : 'none';
+            if (show) {
+                pendingReviewBookingId = bookingId;
+                pendingReviewRating = 0;
+                document.getElementById('reviewBookingComment').value = '';
+                document.getElementById('reviewBookingMessage').style.display = 'none';
+                renderReviewStars(0);
+            } else {
+                pendingReviewBookingId = null;
+                pendingReviewRating = 0;
+            }
+        }
+
+        function openReviewBookingModal(bookingId) {
+            toggleReviewBookingModal(true, bookingId);
+        }
+
+        async function submitBookingReview() {
+            if (!pendingReviewBookingId) return;
+            if (pendingReviewRating < 1 || pendingReviewRating > 5) {
+                setReviewModalMessage('Please select a star rating.', true);
+                return;
+            }
+            const comment = (document.getElementById('reviewBookingComment').value || '').trim();
+            try {
+                const body = new URLSearchParams({
+                    rating: String(pendingReviewRating),
+                    comment,
+                });
+                const response = await fetch(`{% url 'users:api_submit_booking_review' 0 %}`.replace('/0/', `/${pendingReviewBookingId}/`), {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+                        'X-CSRFToken': getCookie('csrftoken'),
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body
+                });
+                const data = await response.json();
+                if (!response.ok || !data.success) {
+                    setReviewModalMessage(data.error || 'Unable to submit review.', true);
+                    return;
+                }
+                setReviewModalMessage('Review submitted successfully.');
+                setTimeout(async () => {
+                    toggleReviewBookingModal(false);
+                    await loadBookings(currentFilter);
+                }, 500);
+            } catch (error) {
+                setReviewModalMessage('Review submit failed. Please try again.', true);
+            }
+        }
+
+        async function submitCancelBooking() {
+            if (!pendingCancelBookingId) return;
+            const selectedReason = document.querySelector('input[name="cancelReason"]:checked');
+            const cancelReason = selectedReason ? selectedReason.value : '';
+            const cancelNote = (document.getElementById('cancelBookingNote').value || '').trim();
+            if (!cancelReason) {
+                setCancelModalMessage('Please select a cancellation reason.', true);
+                return;
+            }
+            try {
+                const body = new URLSearchParams({
+                    cancel_reason: cancelReason,
+                    cancel_note: cancelNote,
+                });
+                const response = await fetch(`{% url 'bookings:api_cancel_booking' 0 %}`.replace('/0/', `/${pendingCancelBookingId}/`), {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+                        'X-CSRFToken': getCookie('csrftoken'),
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body
+                });
+                const data = await response.json();
+                if (!response.ok || !data.success) {
+                    setCancelModalMessage(data.error || 'Unable to cancel booking.', true);
+                    return;
+                }
+                toggleCancelBookingModal(false);
+                await loadBookings(currentFilter);
+            } catch (error) {
+                setCancelModalMessage('Cancellation failed. Please try again.', true);
+            }
+        }
+
+        function toggleBookServiceModal(show) {
+            document.getElementById('bookServiceModal').style.display = show ? 'block' : 'none';
+            if (!show) {
+                document.getElementById('modalBookingMessage').style.display = 'none';
+                stopBookingModalRealtimeSync();
+            } else {
+                startBookingModalRealtimeSync();
+            }
+        }
+
+        function startBookingModalRealtimeSync() {
+            stopBookingModalRealtimeSync();
+            bookingModalRealtimeTimer = setInterval(async () => {
+                const modal = document.getElementById('bookServiceModal');
+                if (modal.style.display !== 'block') return;
+                await loadServiceOptions();
+            }, 10000);
+        }
+
+        function stopBookingModalRealtimeSync() {
+            if (bookingModalRealtimeTimer) {
+                clearInterval(bookingModalRealtimeTimer);
+                bookingModalRealtimeTimer = null;
+            }
+        }
+
+        async function loadServiceOptions() {
+            if (serviceOptionsLoadPromise) {
+                return serviceOptionsLoadPromise;
+            }
+
+            serviceOptionsLoadPromise = (async () => {
+            const serviceSelect = document.getElementById('bookingServiceSelect');
+            const providerSelect = document.getElementById('bookingProviderSelect');
+            const hint = document.getElementById('providerRealtimeHint');
+            const selectedServiceId = serviceSelect.value;
+            const previousServiceOptions = serviceSelect.innerHTML;
+            const hadServiceOptions = serviceSelect.options.length > 0 && !String(previousServiceOptions).includes('Loading services...');
+
+            const currentToken = ++serviceLoadToken;
+
+            if (!hadServiceOptions) {
+                serviceSelect.innerHTML = '<option value="">Loading services...</option>';
+                providerSelect.innerHTML = '<option value="">Loading providers...</option>';
+            }
+            if (hint) hint.textContent = 'Refreshing service and provider availability...';
+            try {
+                const { response, data } = await fetchJsonWithTimeout(
+                    "{% url 'users:api_bookable_services' %}",
+                    { cache: 'no-store' },
+                    10000
+                );
+                if (currentToken !== serviceLoadToken) return;
+                if (!response.ok) {
+                    throw new Error(data.error || 'Service list request failed');
+                }
+                if (!data.services || data.services.length === 0) {
+                    servicePricingMap = {};
+                    serviceSelect.innerHTML = '<option value="">No services available</option>';
+                    providerSelect.innerHTML = '<option value="">No providers available</option>';
+                    if (hint) hint.textContent = 'No services/providers available right now.';
+                    updateBillSummary('');
+                    return;
+                }
+                servicePricingMap = {};
+                data.services.forEach((service) => {
+                    servicePricingMap[String(service.id)] = service;
+                });
+                serviceSelect.innerHTML = data.services.map((service) => `<option value="${service.id}">${service.title} - ₹${service.base_price}</option>`).join('');
+                if (selectedServiceId && data.services.some((s) => String(s.id) === String(selectedServiceId))) {
+                    serviceSelect.value = selectedServiceId;
+                }
+                updateBillSummary(serviceSelect.value);
+                await loadProviderOptions(serviceSelect.value);
+            } catch (error) {
+                if (currentToken !== serviceLoadToken) return;
+                servicePricingMap = {};
+                if (hadServiceOptions) {
+                    serviceSelect.innerHTML = previousServiceOptions;
+                    if (selectedServiceId && Array.from(serviceSelect.options).some((opt) => String(opt.value) === String(selectedServiceId))) {
+                        serviceSelect.value = selectedServiceId;
+                    }
+                    await loadProviderOptions(serviceSelect.value);
+                } else {
+                    serviceSelect.innerHTML = '<option value="">Unable to load services</option>';
+                    providerSelect.innerHTML = '<option value="">Unable to load providers</option>';
+                    if (hint) hint.textContent = 'Unable to refresh live availability. Retrying...';
+                    updateBillSummary('');
+                }
+            }
+            })();
+
+            try {
+                return await serviceOptionsLoadPromise;
+            } finally {
+                serviceOptionsLoadPromise = null;
+            }
+        }
+
+        async function loadProviderOptions(serviceId) {
+            const providerSelect = document.getElementById('bookingProviderSelect');
+            const hint = document.getElementById('providerRealtimeHint');
+            const selectedProviderId = providerSelect.value;
+            const currentToken = ++providerLoadToken;
+
+            providerSelect.innerHTML = '<option value="">Loading providers...</option>';
+            if (!serviceId) {
+                providerSelect.innerHTML = '<option value="">Select service first</option>';
+                if (hint) hint.textContent = 'Select a service to see available providers.';
+                updateBillSummary('');
+                return;
+            }
+            try {
+                const { response, data } = await fetchJsonWithTimeout(
+                    `{% url 'users:api_available_providers' %}?service_id=${serviceId}`,
+                    { cache: 'no-store' },
+                    10000
+                );
+                if (currentToken !== providerLoadToken) return;
+                if (!response.ok) {
+                    throw new Error(data.error || 'Provider list request failed');
+                }
+                if (!data.providers || data.providers.length === 0) {
+                    providerSelect.innerHTML = '<option value="">No providers available</option>';
+                    if (hint) hint.textContent = 'No available providers right now (busy/offline).';
+                    updateBillSummary(serviceId);
+                    return;
+                }
+                providerSelect.innerHTML = data.providers.map((provider) => `<option value="${provider.id}" data-service-id="${provider.service_id || ''}">${provider.name} - ★ ${provider.rating} - ${provider.service_title || 'Service'}</option>`).join('');
+                if (selectedProviderId && data.providers.some((p) => String(p.id) === String(selectedProviderId))) {
+                    providerSelect.value = selectedProviderId;
+                }
+                const selectedOption = providerSelect.options[providerSelect.selectedIndex];
+                const billServiceId = (selectedOption && selectedOption.dataset && selectedOption.dataset.serviceId) || serviceId;
+                updateBillSummary(billServiceId);
+                if (hint) hint.textContent = `Live: ${data.providers.length} provider${data.providers.length === 1 ? '' : 's'} available`;
+            } catch (error) {
+                if (currentToken !== providerLoadToken) return;
+                providerSelect.innerHTML = '<option value="">Unable to load providers</option>';
+                if (hint) hint.textContent = 'Live refresh failed. Retrying...';
+                updateBillSummary(serviceId);
+            }
+        }
+
+        async function createBookingFromModal(event) {
+            event.preventDefault();
+            const serviceSelectValue = document.getElementById('bookingServiceSelect').value;
+            const providerId = document.getElementById('bookingProviderSelect').value;
+            const providerOption = document.querySelector('#bookingProviderSelect option:checked');
+            const serviceId = (providerOption && providerOption.dataset && providerOption.dataset.serviceId) || serviceSelectValue;
+            const bookingDate = document.getElementById('modalBookingDate').value;
+            const bookingTime = document.getElementById('modalBookingTime').value;
+            const address = document.getElementById('modalBookingAddress').value.trim();
+            const notes = document.getElementById('modalBookingNotes').value.trim();
+            const paymentMethod = document.getElementById('bookingPaymentMethod').value;
+
+            if (!serviceId || !providerId || !bookingDate || !bookingTime || !address) {
+                setModalMessage('Please fill all required fields.', true);
+                return;
+            }
+
+            const today = formatDateInputValue(new Date());
+            if (bookingDate < today) {
+                setModalMessage('Booking date cannot be in the past.', true);
+                return;
+            }
+            if (bookingTime < '07:00' || bookingTime > '21:00') {
+                setModalMessage('Booking time must be between 07:00 and 21:00.', true);
+                return;
+            }
+
+            try {
+                const body = new URLSearchParams({
+                    service_id: serviceId,
+                    provider_id: providerId,
+                    booking_date: bookingDate,
+                    booking_time: bookingTime,
+                    address,
+                    notes,
+                    payment_method: paymentMethod,
+                });
+                const response = await fetch("{% url 'bookings:api_create_booking' %}", {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+                        'X-CSRFToken': getCookie('csrftoken'),
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body
+                });
+                const data = await response.json();
+                if (!response.ok || !data.success) {
+                    setModalMessage(data.error || 'Booking failed.', true);
+                    await loadProviderOptions(serviceId);
+                    return;
+                }
+                if (data.payment_required && data.checkout_url) {
+                    setModalMessage(`Booking #HA-${data.booking.id} created. Redirecting to payment...`);
+                    setTimeout(() => {
+                        window.location.href = data.checkout_url;
+                    }, 500);
+                    return;
+                }
+                setModalMessage(`Booking #HA-${data.booking.id} created. Wait for provider accept/reject. Payment will open after provider accepts.`);
+                applyBookingsFilter('pending');
+                setTimeout(() => toggleBookServiceModal(false), 700);
+            } catch (error) {
+                setModalMessage('Booking request failed. Try again.', true);
+            }
+        }
+
+        function applyBookingsFilter(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-tab').forEach((t) => {
+                const isActive = t.dataset.filter === filter;
+                if (isActive) {
+                    t.classList.add('border-royal-600', 'text-royal-600');
+                    t.classList.remove('border-transparent', 'text-gray-600');
+                } else {
+                    t.classList.remove('border-royal-600', 'text-royal-600');
+                    t.classList.add('border-transparent', 'text-gray-600');
+                }
+            });
+            loadBookings(currentFilter);
+        }
+
+        // Filter Tab Click Handler
+        document.querySelectorAll('.filter-tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                applyBookingsFilter(this.dataset.filter);
+            });
+        });
+
+        // Load bookings on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            applyBookingsFilter('all');
+            configureBookingDateTimeInputs();
+
+            document.getElementById('openBookServiceModal').addEventListener('click', async () => {
+                toggleBookServiceModal(true);
+                await loadServiceOptions();
+            });
+            document.getElementById('closeBookServiceModal').addEventListener('click', () => toggleBookServiceModal(false));
+            document.getElementById('cancelBookService').addEventListener('click', () => toggleBookServiceModal(false));
+            document.getElementById('bookServiceModal').addEventListener('click', (event) => {
+                if (event.target.id === 'bookServiceModal') toggleBookServiceModal(false);
+            });
+            document.getElementById('bookingServiceSelect').addEventListener('change', (event) => {
+                loadProviderOptions(event.target.value);
+            });
+            document.getElementById('modalBookingDate').addEventListener('change', configureBookingDateTimeInputs);
+            document.getElementById('bookingProviderSelect').addEventListener('change', () => {
+                const serviceSelectValue = document.getElementById('bookingServiceSelect').value;
+                const providerOption = document.querySelector('#bookingProviderSelect option:checked');
+                const serviceId = (providerOption && providerOption.dataset && providerOption.dataset.serviceId) || serviceSelectValue;
+                updateBillSummary(serviceId);
+            });
+            document.getElementById('bookingPaymentMethod').addEventListener('change', (event) => {
+                const hint = document.getElementById('paymentMethodHint');
+                if (!hint) return;
+                if (event.target.value === 'cash') {
+                    hint.textContent = 'Pay cash directly at service time.';
+                } else {
+                    hint.textContent = 'You will be redirected to checkout after booking.';
+                }
+            });
+            document.getElementById('bookServiceForm').addEventListener('submit', createBookingFromModal);
+            document.getElementById('confirmCancelBookingBtn').addEventListener('click', submitCancelBooking);
+            document.getElementById('closeCancelBookingModal').addEventListener('click', () => toggleCancelBookingModal(false));
+            document.getElementById('cancelBookingBackBtn').addEventListener('click', () => toggleCancelBookingModal(false));
+            document.getElementById('cancelBookingModal').addEventListener('click', (event) => {
+                if (event.target.id === 'cancelBookingModal') toggleCancelBookingModal(false);
+            });
+            document.getElementById('confirmReviewBookingBtn').addEventListener('click', submitBookingReview);
+            document.getElementById('closeReviewBookingModal').addEventListener('click', () => toggleReviewBookingModal(false));
+            document.getElementById('reviewBookingBackBtn').addEventListener('click', () => toggleReviewBookingModal(false));
+            document.getElementById('reviewBookingModal').addEventListener('click', (event) => {
+                if (event.target.id === 'reviewBookingModal') toggleReviewBookingModal(false);
+            });
+            document.querySelectorAll('.review-star').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    pendingReviewRating = Number(btn.dataset.rating || 0);
+                    renderReviewStars(pendingReviewRating);
+                });
+            });
+
+            // Allow dashboard "Book Now" buttons to open this page with preselected service.
+            const params = new URLSearchParams(window.location.search);
+            const openModal = params.get('open_book_modal') === '1';
+            const preselectServiceId = params.get('service_id');
+            const preselectProviderId = params.get('provider_id');
+            if (openModal) {
+                (async () => {
+                    toggleBookServiceModal(true);
+                    await loadServiceOptions();
+                    if (preselectServiceId) {
+                        const serviceSelect = document.getElementById('bookingServiceSelect');
+                        const hasService = Array.from(serviceSelect.options).some((opt) => String(opt.value) === String(preselectServiceId));
+                        if (hasService) {
+                            serviceSelect.value = preselectServiceId;
+                            await loadProviderOptions(preselectServiceId);
+                            if (preselectProviderId) {
+                                const providerSelect = document.getElementById('bookingProviderSelect');
+                                const hasProvider = Array.from(providerSelect.options).some((opt) => String(opt.value) === String(preselectProviderId));
+                                if (hasProvider) {
+                                    providerSelect.value = preselectProviderId;
+                                    const providerOption = document.querySelector('#bookingProviderSelect option:checked');
+                                    const billServiceId = (providerOption && providerOption.dataset && providerOption.dataset.serviceId) || preselectServiceId;
+                                    updateBillSummary(billServiceId);
+                                } else {
+                                    setModalMessage('Selected provider is not available right now. Please choose another provider.', true);
+                                }
+                            }
+                        } else {
+                            setModalMessage('Selected service is currently unavailable. Please choose another available service.', true);
+                        }
+                    } else if (preselectProviderId) {
+                        const providerSelect = document.getElementById('bookingProviderSelect');
+                        const hasProvider = Array.from(providerSelect.options).some((opt) => String(opt.value) === String(preselectProviderId));
+                        if (hasProvider) {
+                            providerSelect.value = preselectProviderId;
+                        }
+                    }
+                    const cleanUrl = `${window.location.pathname}`;
+                    window.history.replaceState({}, document.title, cleanUrl);
+                })();
+            }
+        });
+
+        // Refresh bookings every 10 seconds for waiting/accept/reject flow
+        setInterval(() => loadBookings(currentFilter), 10000);
+
+        // Refresh when user returns to tab
+        document.addEventListener('visibilitychange', function() {
+            if (!document.hidden) {
+                loadBookings(currentFilter);
+            }
+        });
+    </script>
+</body>
+
+</html>
+

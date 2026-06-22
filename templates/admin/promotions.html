@@ -1,0 +1,150 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Promotions Manager | HouseAid Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body class="bg-gray-50 font-sans antialiased min-h-screen lg:flex">
+    <aside class="w-72 bg-white border-r border-gray-100 h-screen sticky top-0 hidden lg:flex flex-col shadow-sm">
+        <div class="p-8">
+            <div class="flex items-center gap-3 mb-10">
+                <div class="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center text-white"><i class="fas fa-hammer text-xl"></i></div>
+                <div>
+                    <h1 class="text-xl font-bold text-gray-900">HouseAid</h1>
+                    <p class="text-[10px] uppercase font-black text-blue-600 tracking-widest">Admin Console</p>
+                </div>
+            </div>
+            <nav class="space-y-1">
+                <a href="{% url 'admin_dashboard:dashboard' %}" class="flex items-center gap-3 px-4 py-3 text-gray-500 hover:bg-gray-50 rounded-xl"><i class="fas fa-chart-line w-5"></i> Dashboard</a>
+                <a href="{% url 'admin_dashboard:user_management' %}" class="flex items-center gap-3 px-4 py-3 text-gray-500 hover:bg-gray-50 rounded-xl"><i class="fas fa-users w-5"></i> Users</a>
+                <a href="{% url 'admin_dashboard:provider_management' %}" class="flex items-center gap-3 px-4 py-3 text-gray-500 hover:bg-gray-50 rounded-xl"><i class="fas fa-briefcase w-5"></i> Providers</a>
+                <a href="{% url 'admin_dashboard:booking_management' %}" class="flex items-center gap-3 px-4 py-3 text-gray-500 hover:bg-gray-50 rounded-xl"><i class="fas fa-calendar-alt w-5"></i> Bookings</a>
+                
+                <div class="pt-4">
+                    <p class="px-4 text-[10px] uppercase font-black text-gray-400 tracking-widest">System</p>
+                </div>
+                <a href="{% url 'admin_dashboard:support_center' %}" class="flex items-center gap-3 px-4 py-3 text-gray-500 hover:bg-gray-50 rounded-xl"><i class="fas fa-shield-alt w-5"></i> Support & Disputes</a>
+                <a href="{% url 'admin_dashboard:promotions_manager' %}" class="flex items-center gap-3 px-4 py-3 bg-blue-50 text-blue-700 font-bold rounded-xl"><i class="fas fa-bullhorn w-5"></i> Promotions</a>
+            </nav>
+        </div>
+    </aside>
+
+    <main class="flex-1 p-8">
+        <div class="max-w-[1300px] mx-auto">
+            <div class="mb-8 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-3xl font-black text-gray-900">Promotions & Offers</h2>
+                    <p class="text-gray-500">Create and manage banners, promo codes, and campaign state.</p>
+                </div>
+                <form method="GET" class="flex gap-3">
+                    <input type="text" name="q" value="{{ search_query }}" placeholder="Search title/code" class="px-4 py-2.5 border border-gray-200 rounded-xl min-w-[220px]">
+                    <select name="state" class="px-4 py-2.5 border border-gray-200 rounded-xl">
+                        <option value="">All</option>
+                        <option value="active" {% if selected_state == 'active' %}selected{% endif %}>Active</option>
+                        <option value="inactive" {% if selected_state == 'inactive' %}selected{% endif %}>Inactive</option>
+                    </select>
+                    <button type="submit" class="px-5 py-2.5 bg-blue-600 text-white font-semibold rounded-xl">Apply</button>
+                </form>
+            </div>
+
+            {% if messages %}
+            <div class="mb-6 space-y-2">
+                {% for message in messages %}
+                <div class="p-4 rounded-2xl {% if message.tags == 'success' %}bg-green-50 text-green-700 border border-green-100{% else %}bg-red-50 text-red-700 border border-red-100{% endif %}">
+                    {{ message }}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 mb-8">
+                <h3 class="text-xl font-bold text-gray-900 mb-4">Launch Promotion</h3>
+                <form method="POST" enctype="multipart/form-data" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="add">
+                    <input type="text" name="title" required placeholder="Campaign title" class="px-4 py-3 border border-gray-200 rounded-xl md:col-span-2">
+                    <input type="text" name="promo_code" placeholder="Promo code (optional)" class="px-4 py-3 border border-gray-200 rounded-xl">
+                    <input type="number" name="discount_percentage" min="0" max="100" value="0" class="px-4 py-3 border border-gray-200 rounded-xl" placeholder="Discount %">
+                    <input type="datetime-local" name="start_date" required class="px-4 py-3 border border-gray-200 rounded-xl">
+                    <input type="datetime-local" name="end_date" required class="px-4 py-3 border border-gray-200 rounded-xl">
+                    <textarea name="description" required rows="2" placeholder="Campaign description" class="px-4 py-3 border border-gray-200 rounded-xl md:col-span-2"></textarea>
+                    <input type="file" name="image" accept="image/*" required class="px-4 py-3 border border-gray-200 rounded-xl">
+                    <div class="md:col-span-3">
+                        <button type="submit" class="px-6 py-3 bg-blue-600 text-white font-semibold rounded-xl hover:bg-blue-700">Create Promotion</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {% for promo in promotions %}
+                <div class="bg-white rounded-2xl overflow-hidden border border-gray-100 shadow-sm">
+                    <div class="aspect-[16/7] bg-gray-100">
+                        {% if promo.image %}
+                        <img src="{{ promo.image.url }}" class="w-full h-full object-cover">
+                        {% else %}
+                        <div class="w-full h-full flex items-center justify-center text-gray-300"><i class="fas fa-image text-5xl"></i></div>
+                        {% endif %}
+                    </div>
+                    <div class="p-6 space-y-4">
+                        <div class="flex items-start justify-between gap-3">
+                            <div>
+                                <h3 class="text-xl font-bold text-gray-900">{{ promo.title }}</h3>
+                                <p class="text-sm text-gray-500">{{ promo.description }}</p>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold {% if promo.is_active %}bg-green-100 text-green-700{% else %}bg-gray-100 text-gray-600{% endif %}">
+                                {% if promo.is_active %}Active{% else %}Inactive{% endif %}
+                            </span>
+                        </div>
+                        <div class="text-sm text-gray-600 grid grid-cols-2 gap-2">
+                            <p><span class="font-semibold">Code:</span> {{ promo.promo_code|default:"-" }}</p>
+                            <p><span class="font-semibold">Discount:</span> {{ promo.discount_percentage }}%</p>
+                            <p><span class="font-semibold">Start:</span> {{ promo.start_date|date:"d M Y H:i" }}</p>
+                            <p><span class="font-semibold">End:</span> {{ promo.end_date|date:"d M Y H:i" }}</p>
+                        </div>
+
+                        <form method="POST" enctype="multipart/form-data" class="grid grid-cols-1 gap-2 pt-2 border-t border-gray-100">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="edit">
+                            <input type="hidden" name="promotion_id" value="{{ promo.id }}">
+                            <input type="text" name="title" value="{{ promo.title }}" class="px-3 py-2 border border-gray-200 rounded-lg text-sm">
+                            <input type="text" name="promo_code" value="{{ promo.promo_code }}" placeholder="Promo code" class="px-3 py-2 border border-gray-200 rounded-lg text-sm">
+                            <input type="number" name="discount_percentage" min="0" max="100" value="{{ promo.discount_percentage }}" class="px-3 py-2 border border-gray-200 rounded-lg text-sm">
+                            <input type="datetime-local" name="start_date" value="{{ promo.start_date|date:'Y-m-d\\TH:i' }}" class="px-3 py-2 border border-gray-200 rounded-lg text-sm">
+                            <input type="datetime-local" name="end_date" value="{{ promo.end_date|date:'Y-m-d\\TH:i' }}" class="px-3 py-2 border border-gray-200 rounded-lg text-sm">
+                            <textarea name="description" rows="2" class="px-3 py-2 border border-gray-200 rounded-lg text-sm">{{ promo.description }}</textarea>
+                            <input type="file" name="image" accept="image/*" class="px-3 py-2 border border-gray-200 rounded-lg text-sm">
+                            <button type="submit" class="px-4 py-2 bg-blue-50 text-blue-700 rounded-lg text-sm font-semibold">Update</button>
+                        </form>
+
+                        <div class="flex gap-2">
+                            <form method="POST" class="flex-1">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="toggle">
+                                <input type="hidden" name="promotion_id" value="{{ promo.id }}">
+                                <button type="submit" class="w-full px-4 py-2 rounded-lg text-sm font-semibold {% if promo.is_active %}bg-amber-50 text-amber-700{% else %}bg-green-50 text-green-700{% endif %}">
+                                    {% if promo.is_active %}Deactivate{% else %}Activate{% endif %}
+                                </button>
+                            </form>
+                            <form method="POST" class="flex-1" onsubmit="return confirm('Delete this promotion?')">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="delete">
+                                <input type="hidden" name="promotion_id" value="{{ promo.id }}">
+                                <button type="submit" class="w-full px-4 py-2 bg-red-50 text-red-700 rounded-lg text-sm font-semibold">Delete</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="col-span-2 bg-white py-20 rounded-2xl border border-dashed border-gray-200 text-center text-gray-400 font-semibold">
+                    No promotions found.
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </main>
+</body>
+</html>
+

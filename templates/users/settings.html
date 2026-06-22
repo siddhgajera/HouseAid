@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settings | HouseAid</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        royal: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            200: '#bfdbfe',
+                            300: '#93c5fd',
+                            400: '#60a5fa',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            800: '#1e40af',
+                            900: '#1e3a8a'
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        .sidebar-link,
+        .settings-item,
+        .action-btn {
+            transition: all 0.2s ease;
+        }
+
+        .settings-item:hover {
+            background: #f8fafc;
+        }
+
+        .toggle-switch {
+            transition: all 0.25s ease;
+        }
+
+        .modal-backdrop {
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(3px);
+        }
+
+        body.dark-theme {
+            background: #0b1220;
+            color: #e5e7eb;
+        }
+
+        body.dark-theme header,
+        body.dark-theme aside,
+        body.dark-theme section,
+        body.dark-theme .settings-item,
+        body.dark-theme .settings-item:hover {
+            background-color: #111827 !important;
+            color: #e5e7eb !important;
+            border-color: #1f2937 !important;
+        }
+
+        body.dark-theme .text-gray-800,
+        body.dark-theme .text-gray-700,
+        body.dark-theme .text-gray-600,
+        body.dark-theme .text-gray-500 {
+            color: #cbd5e1 !important;
+        }
+
+        body.dark-theme input,
+        body.dark-theme select,
+        body.dark-theme textarea {
+            background: #0f172a !important;
+            color: #e5e7eb !important;
+            border-color: #334155 !important;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 font-sans antialiased">
+    <div id="sidebarOverlay" class="fixed inset-0 bg-black/50 z-40 hidden lg:hidden" onclick="toggleSidebar()"></div>
+
+    <aside id="sidebar" class="fixed top-0 left-0 z-50 h-screen w-64 bg-white shadow-xl transform -translate-x-full lg:translate-x-0 overflow-y-auto">
+        <div class="flex items-center gap-3 px-6 py-5 border-b border-gray-100">
+            <div class="w-10 h-10 bg-gradient-to-br from-royal-600 to-royal-700 rounded-xl flex items-center justify-center shadow-lg shadow-royal-600/30">
+                <i class="fas fa-home text-white text-lg"></i>
+            </div>
+            <div>
+                <h1 class="text-xl font-bold text-gray-800">HouseAid</h1>
+                <p class="text-xs text-gray-500">Home Services</p>
+            </div>
+            <button onclick="toggleSidebar()" class="ml-auto lg:hidden text-gray-400 hover:text-gray-600">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+        </div>
+
+        <a href="{% url 'users:profile' %}" class="block px-6 py-4 border-b border-gray-100 hover:bg-gray-50">
+            <div class="flex items-center gap-3">
+                {% if user.socialaccount_set.all.0.get_avatar_url %}
+                <img src="{{ user.socialaccount_set.all.0.get_avatar_url }}" alt="Profile" class="w-11 h-11 rounded-full object-cover">
+                {% else %}
+                {% with i1=user.first_name.0|upper i2=user.last_name.0|upper %}
+                <div class="w-11 h-11 bg-gradient-to-br from-royal-100 to-royal-200 rounded-full flex items-center justify-center">
+                    <span class="text-royal-700 font-semibold text-sm">{{ i1 }}{{ i2 }}</span>
+                </div>
+                {% endwith %}
+                {% endif %}
+                <div class="flex-1 min-w-0">
+                    <p class="font-semibold text-gray-800 truncate">{{ user.first_name }} {{ user.last_name }}</p>
+                    <p class="text-xs text-gray-500 truncate">{{ user.email }}</p>
+                </div>
+            </div>
+        </a>
+
+        <nav class="px-4 py-4 space-y-1">
+            <a href="{% url 'users:dashboard' %}" class="sidebar-link flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-50 rounded-xl">
+                <i class="fas fa-th-large w-5 text-center"></i>
+                <span>Dashboard</span>
+            </a>
+            <a href="{% url 'users:profile' %}" class="sidebar-link flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-50 rounded-xl">
+                <i class="fas fa-user w-5 text-center"></i>
+                <span>My Profile</span>
+            </a>
+            <a href="{% url 'bookings:list' %}" class="sidebar-link flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-50 rounded-xl">
+                <i class="fas fa-calendar-check w-5 text-center"></i>
+                <span>My Bookings</span>
+            </a>
+            <a href="{% url 'notifications:list' %}" class="sidebar-link flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-50 rounded-xl">
+                <i class="fas fa-bell w-5 text-center"></i>
+                <span>Notifications</span>
+            </a>
+            <a href="{% url 'payments:wallet' %}" class="sidebar-link flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-50 rounded-xl">
+                <i class="fas fa-wallet w-5 text-center"></i>
+                <span>Wallet</span>
+            </a>
+            <div class="pt-4 border-t border-gray-100 mt-4">
+                <a href="{% url 'users:settings' %}" class="sidebar-link flex items-center gap-3 px-4 py-3 bg-royal-50 text-royal-700 rounded-xl font-medium">
+                    <i class="fas fa-cog w-5 text-center"></i>
+                    <span>Settings</span>
+                </a>
+                <a href="{% url 'support:help' %}" class="sidebar-link flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-50 rounded-xl">
+                    <i class="fas fa-life-ring w-5 text-center"></i>
+                    <span>Help & Support</span>
+                </a>
+                <a href="{% url 'users:logout' %}" class="sidebar-link flex items-center gap-3 px-4 py-3 text-red-500 hover:bg-red-50 rounded-xl">
+                    <i class="fas fa-sign-out-alt w-5 text-center"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </nav>
+    </aside>
+
+    <div class="lg:ml-64 min-h-screen">
+        <header class="sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-gray-100">
+            <div class="flex items-center gap-4 px-4 lg:px-8 py-4">
+                <button onclick="toggleSidebar()" class="lg:hidden p-2 text-gray-600 hover:bg-gray-100 rounded-xl">
+                    <i class="fas fa-bars text-xl"></i>
+                </button>
+                <h1 id="settingsTitle" class="text-xl font-bold text-gray-800">Settings</h1>
+                <div class="ml-auto text-sm text-gray-500">All changes are saved in real time</div>
+            </div>
+        </header>
+
+        <main class="p-4 lg:p-8 max-w-4xl space-y-6">
+            <section class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                <div class="p-5 border-b border-gray-100">
+                    <h3 class="text-lg font-bold text-gray-800">Notifications</h3>
+                    <p class="text-sm text-gray-500">Manage how you receive updates</p>
+                </div>
+                <div class="divide-y divide-gray-100">
+                    <div class="settings-item p-5 flex items-center justify-between">
+                        <div>
+                            <h4 class="font-medium text-gray-800">Push Notifications</h4>
+                            <p class="text-sm text-gray-500">Receive booking updates on your device</p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input data-setting-key="push_notifications" type="checkbox" class="sr-only peer setting-toggle" {% if user_settings.push_notifications %}checked{% endif %}>
+                            <div class="toggle-switch w-11 h-6 bg-gray-200 rounded-full peer-checked:after:translate-x-full peer-checked:bg-royal-600 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all"></div>
+                        </label>
+                    </div>
+                    <div class="settings-item p-5 flex items-center justify-between">
+                        <div>
+                            <h4 class="font-medium text-gray-800">Email Notifications</h4>
+                            <p class="text-sm text-gray-500">Get booking updates via email</p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input data-setting-key="email_notifications" type="checkbox" class="sr-only peer setting-toggle" {% if user_settings.email_notifications %}checked{% endif %}>
+                            <div class="toggle-switch w-11 h-6 bg-gray-200 rounded-full peer-checked:after:translate-x-full peer-checked:bg-royal-600 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all"></div>
+                        </label>
+                    </div>
+                    <div class="settings-item p-5 flex items-center justify-between">
+                        <div>
+                            <h4 class="font-medium text-gray-800">SMS Alerts</h4>
+                            <p class="text-sm text-gray-500">Receive SMS for important updates</p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input data-setting-key="sms_alerts" type="checkbox" class="sr-only peer setting-toggle" {% if user_settings.sms_alerts %}checked{% endif %}>
+                            <div class="toggle-switch w-11 h-6 bg-gray-200 rounded-full peer-checked:after:translate-x-full peer-checked:bg-royal-600 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all"></div>
+                        </label>
+                    </div>
+                    <div class="settings-item p-5 flex items-center justify-between">
+                        <div>
+                            <h4 class="font-medium text-gray-800">Promotional Offers</h4>
+                            <p class="text-sm text-gray-500">Receive discounts and promotional campaigns</p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input data-setting-key="promotional_offers" type="checkbox" class="sr-only peer setting-toggle" {% if user_settings.promotional_offers %}checked{% endif %}>
+                            <div class="toggle-switch w-11 h-6 bg-gray-200 rounded-full peer-checked:after:translate-x-full peer-checked:bg-royal-600 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all"></div>
+                        </label>
+                    </div>
+                </div>
+            </section>
+
+            <section class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                <div class="p-5 border-b border-gray-100">
+                    <h3 class="text-lg font-bold text-gray-800">Security</h3>
+                    <p class="text-sm text-gray-500">Protect your account</p>
+                </div>
+                <div class="divide-y divide-gray-100">
+                    <button type="button" id="openChangePassword" class="settings-item action-btn w-full p-5 flex items-center justify-between text-left">
+                        <div class="flex items-center gap-4">
+                            <div class="w-10 h-10 bg-royal-50 rounded-xl flex items-center justify-center">
+                                <i class="fas fa-key text-royal-600"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-medium text-gray-800">Change Password</h4>
+                                <p class="text-sm text-gray-500">Update your account password securely</p>
+                            </div>
+                        </div>
+                        <i class="fas fa-chevron-right text-gray-400"></i>
+                    </button>
+
+                    <div class="settings-item p-5 flex items-center justify-between">
+                        <div class="flex items-center gap-4">
+                            <div class="w-10 h-10 bg-green-50 rounded-xl flex items-center justify-center">
+                                <i class="fas fa-shield-alt text-green-600"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-medium text-gray-800">Two-Factor Authentication</h4>
+                                <p class="text-sm text-gray-500">Toggle additional sign-in protection</p>
+                            </div>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input data-setting-key="two_factor_enabled" type="checkbox" class="sr-only peer setting-toggle" {% if user_settings.two_factor_enabled %}checked{% endif %}>
+                            <div class="toggle-switch w-11 h-6 bg-gray-200 rounded-full peer-checked:after:translate-x-full peer-checked:bg-royal-600 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all"></div>
+                        </label>
+                    </div>
+
+                    <div class="settings-item p-5 flex items-center justify-between">
+                        <div class="flex items-center gap-4">
+                            <div class="w-10 h-10 bg-purple-50 rounded-xl flex items-center justify-center">
+                                <i class="fas fa-mobile-alt text-purple-600"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-medium text-gray-800">Active Sessions</h4>
+                                <p id="activeSessionsLabel" class="text-sm text-gray-500">{{ active_session_count }} active session{{ active_session_count|pluralize }}</p>
+                            </div>
+                        </div>
+                        <button type="button" id="logoutOtherSessions" class="action-btn px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm font-medium text-gray-700">Logout Others</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                <div class="p-5 border-b border-gray-100">
+                    <h3 class="text-lg font-bold text-gray-800">Payment Preferences</h3>
+                    <p class="text-sm text-gray-500">Wallet balance: Rs. {{ wallet_balance }}</p>
+                </div>
+                <div class="divide-y divide-gray-100">
+                    <div class="settings-item p-5 flex items-center justify-between gap-4">
+                        <div>
+                            <h4 class="font-medium text-gray-800">Preferred Payment Method</h4>
+                            <p class="text-sm text-gray-500">This option is pre-selected during checkout</p>
+                        </div>
+                        <select id="preferredPaymentMethod" data-setting-key="preferred_payment_method" class="setting-select px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-gray-700 focus:outline-none focus:ring-2 focus:ring-royal-500/20">
+                            <option value="upi" {% if user_settings.preferred_payment_method == 'upi' %}selected{% endif %}>UPI</option>
+                            <option value="card" {% if user_settings.preferred_payment_method == 'card' %}selected{% endif %}>Card</option>
+                            <option value="cash" {% if user_settings.preferred_payment_method == 'cash' %}selected{% endif %}>Cash</option>
+                        </select>
+                    </div>
+                    <div class="settings-item p-5 flex items-center justify-between">
+                        <div>
+                            <h4 class="font-medium text-gray-800">Auto Pay</h4>
+                            <p class="text-sm text-gray-500">Automatically pay for approved recurring services</p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input data-setting-key="auto_pay_enabled" type="checkbox" class="sr-only peer setting-toggle" {% if user_settings.auto_pay_enabled %}checked{% endif %}>
+                            <div class="toggle-switch w-11 h-6 bg-gray-200 rounded-full peer-checked:after:translate-x-full peer-checked:bg-royal-600 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all"></div>
+                        </label>
+                    </div>
+                </div>
+            </section>
+
+            <section class="bg-white rounded-2xl shadow-sm border border-red-100 overflow-hidden">
+                <div class="p-5 border-b border-red-100">
+                    <h3 class="text-lg font-bold text-red-600">Danger Zone</h3>
+                </div>
+                <button type="button" id="openDeleteAccount" class="settings-item action-btn w-full p-5 flex items-center justify-between text-left">
+                    <div class="flex items-center gap-4">
+                        <div class="w-10 h-10 bg-red-50 rounded-xl flex items-center justify-center">
+                            <i class="fas fa-trash-alt text-red-500"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-medium text-red-600">Delete Account</h4>
+                            <p class="text-sm text-gray-500">Permanently delete your account and all data</p>
+                        </div>
+                    </div>
+                    <i class="fas fa-chevron-right text-red-300"></i>
+                </button>
+            </section>
+        </main>
+    </div>
+
+    <div id="changePasswordModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+        <div class="modal-backdrop absolute inset-0" onclick="closeModal('changePasswordModal')"></div>
+        <div class="relative w-full max-w-md bg-white rounded-2xl shadow-2xl p-6">
+            <h3 class="text-lg font-bold text-gray-800">Change Password</h3>
+            <p class="text-sm text-gray-500 mt-1">Your password will be updated immediately.</p>
+            <form id="changePasswordForm" class="mt-5 space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Current Password</label>
+                    <input name="old_password" type="password" required class="w-full border border-gray-200 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-royal-500/20">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">New Password</label>
+                    <input name="new_password" type="password" required class="w-full border border-gray-200 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-royal-500/20">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Confirm New Password</label>
+                    <input name="confirm_password" type="password" required class="w-full border border-gray-200 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-royal-500/20">
+                </div>
+                <div class="flex items-center justify-end gap-3 pt-2">
+                    <button type="button" onclick="closeModal('changePasswordModal')" class="px-4 py-2 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200">Cancel</button>
+                    <button type="submit" class="px-4 py-2 rounded-lg bg-royal-600 text-white hover:bg-royal-700">Update Password</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="deleteAccountModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+        <div class="modal-backdrop absolute inset-0" onclick="closeModal('deleteAccountModal')"></div>
+        <div class="relative w-full max-w-md bg-white rounded-2xl shadow-2xl p-6">
+            <h3 class="text-lg font-bold text-red-600">Delete Account</h3>
+            <p class="text-sm text-gray-600 mt-2">Type <span class="font-semibold">DELETE</span> to confirm. This action cannot be undone.</p>
+            <form id="deleteAccountForm" class="mt-5 space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Confirmation Text</label>
+                    <input name="confirm_text" placeholder="DELETE" required class="w-full border border-gray-200 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-red-500/20">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                    <input name="password" type="password" placeholder="Required for password accounts" class="w-full border border-gray-200 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-red-500/20">
+                </div>
+                <div class="flex items-center justify-end gap-3 pt-2">
+                    <button type="button" onclick="closeModal('deleteAccountModal')" class="px-4 py-2 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200">Cancel</button>
+                    <button type="submit" class="px-4 py-2 rounded-lg bg-red-600 text-white hover:bg-red-700">Delete Account</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <form id="csrfTokenSource" class="hidden">{% csrf_token %}</form>
+
+    <script>
+        const endpoints = {
+            updateSetting: "{% url 'users:api_update_user_setting' %}",
+            changePassword: "{% url 'users:api_change_password' %}",
+            logoutOthers: "{% url 'users:api_logout_other_sessions' %}",
+            deleteAccount: "{% url 'users:api_delete_account' %}"
+        };
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('-translate-x-full');
+            document.getElementById('sidebarOverlay').classList.toggle('hidden');
+        }
+
+        function getCookie(name) {
+            const cookieValue = document.cookie
+                .split('; ')
+                .find((row) => row.startsWith(name + '='));
+            return cookieValue ? decodeURIComponent(cookieValue.split('=')[1]) : null;
+        }
+
+        function getCsrfToken() {
+            const fromCookie = getCookie('csrftoken');
+            if (fromCookie) return fromCookie;
+            const input = document.querySelector('#csrfTokenSource input[name="csrfmiddlewaretoken"]');
+            return input ? input.value : '';
+        }
+
+        async function postForm(url, payload) {
+            const body = new URLSearchParams(payload);
+            const response = await fetch(url, {
+                method: 'POST',
+                credentials: 'same-origin',
+                cache: 'no-store',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRFToken': getCsrfToken()
+                },
+                body
+            });
+
+            if (response.redirected) {
+                throw new Error('Your session expired. Please login again.');
+            }
+
+            const contentType = (response.headers.get('content-type') || '').toLowerCase();
+            if (!contentType.includes('application/json')) {
+                throw new Error('Unexpected server response. Please refresh and try again.');
+            }
+
+            const data = await response.json();
+            if (!response.ok || data.success !== true) {
+                throw new Error(data.error || data.message || 'Request failed');
+            }
+            return data;
+        }
+
+        function toast(message, type = 'success') {
+            const toast = document.createElement('div');
+            const bg = type === 'error' ? 'bg-red-600' : 'bg-emerald-600';
+            toast.className = `fixed bottom-4 right-4 ${bg} text-white px-5 py-3 rounded-lg shadow-lg z-[60]`;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2400);
+        }
+
+        function openModal(id) {
+            const modal = document.getElementById(id);
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeModal(id) {
+            const modal = document.getElementById(id);
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function applyDarkMode(enabled) {
+            document.body.classList.toggle('dark-theme', !!enabled);
+        }
+
+        function applyLanguage(langCode) {
+            const textMap = {
+                en: {
+                    settingsTitle: 'Settings',
+                    appPrefTitle: 'App Preferences',
+                    languageLabel: 'Language',
+                    languageDesc: 'Choose your preferred language',
+                    darkModeLabel: 'Dark Mode',
+                    darkModeDesc: 'Save your theme preference'
+                },
+                hi: {
+                    settingsTitle: 'सेटिंग्स',
+                    appPrefTitle: 'ऐप प्राथमिकताएँ',
+                    languageLabel: 'भाषा',
+                    languageDesc: 'अपनी पसंदीदा भाषा चुनें',
+                    darkModeLabel: 'डार्क मोड',
+                    darkModeDesc: 'अपनी थीम पसंद सेव करें'
+                },
+                mr: {
+                    settingsTitle: 'सेटिंग्ज',
+                    appPrefTitle: 'अॅप प्राधान्ये',
+                    languageLabel: 'भाषा',
+                    languageDesc: 'तुमची आवडती भाषा निवडा',
+                    darkModeLabel: 'डार्क मोड',
+                    darkModeDesc: 'तुमची थीम प्राधान्य जतन करा'
+                }
+            };
+            const selected = textMap[langCode] || textMap.en;
+            Object.keys(selected).forEach((id) => {
+                const node = document.getElementById(id);
+                if (node) node.textContent = selected[id];
+            });
+            document.documentElement.lang = langCode === 'hi' ? 'hi' : langCode === 'mr' ? 'mr' : 'en';
+        }
+
+        document.querySelectorAll('.setting-toggle').forEach((el) => {
+            el.addEventListener('change', async function () {
+                const previous = !this.checked;
+                this.disabled = true;
+                try {
+                    await postForm(endpoints.updateSetting, {
+                        key: this.dataset.settingKey,
+                        value: this.checked
+                    });
+                    if (this.dataset.settingKey === 'dark_mode') {
+                        applyDarkMode(this.checked);
+                    }
+                    toast('Setting updated');
+                } catch (error) {
+                    this.checked = previous;
+                    if (this.dataset.settingKey === 'dark_mode') {
+                        applyDarkMode(previous);
+                    }
+                    toast(error.message, 'error');
+                } finally {
+                    this.disabled = false;
+                }
+            });
+        });
+
+        document.querySelectorAll('.setting-select').forEach((el) => {
+            el.addEventListener('change', async function () {
+                const previous = this.dataset.previousValue || this.value;
+                try {
+                    await postForm(endpoints.updateSetting, {
+                        key: this.dataset.settingKey,
+                        value: this.value
+                    });
+                    this.dataset.previousValue = this.value;
+                    if (this.dataset.settingKey === 'language') {
+                        applyLanguage(this.value);
+                    }
+                    toast('Setting updated');
+                } catch (error) {
+                    this.value = previous;
+                    if (this.dataset.settingKey === 'language') {
+                        applyLanguage(previous);
+                    }
+                    toast(error.message, 'error');
+                }
+            });
+            el.dataset.previousValue = el.value;
+        });
+
+        document.getElementById('openChangePassword').addEventListener('click', () => openModal('changePasswordModal'));
+        document.getElementById('openDeleteAccount').addEventListener('click', () => openModal('deleteAccountModal'));
+
+        document.getElementById('changePasswordForm').addEventListener('submit', async function (event) {
+            event.preventDefault();
+            const form = new FormData(this);
+            try {
+                await postForm(endpoints.changePassword, {
+                    old_password: form.get('old_password'),
+                    new_password: form.get('new_password'),
+                    confirm_password: form.get('confirm_password')
+                });
+                toast('Password updated successfully');
+                this.reset();
+                closeModal('changePasswordModal');
+            } catch (error) {
+                toast(error.message, 'error');
+            }
+        });
+
+        document.getElementById('logoutOtherSessions').addEventListener('click', async function () {
+            this.disabled = true;
+            try {
+                const data = await postForm(endpoints.logoutOthers, {});
+                document.getElementById('activeSessionsLabel').textContent = `${data.active_session_count} active session${data.active_session_count === 1 ? '' : 's'}`;
+                toast('Logged out from other sessions');
+            } catch (error) {
+                toast(error.message, 'error');
+            } finally {
+                this.disabled = false;
+            }
+        });
+
+        document.getElementById('deleteAccountForm').addEventListener('submit', async function (event) {
+            event.preventDefault();
+            const form = new FormData(this);
+            try {
+                const data = await postForm(endpoints.deleteAccount, {
+                    confirm_text: form.get('confirm_text'),
+                    password: form.get('password')
+                });
+                toast('Account deleted');
+                setTimeout(() => {
+                    window.location.href = data.redirect_url || '/';
+                }, 500);
+            } catch (error) {
+                toast(error.message, 'error');
+            }
+        });
+
+        window.addEventListener('resize', () => {
+            if (window.innerWidth >= 1024) {
+                document.getElementById('sidebar').classList.remove('-translate-x-full');
+                document.getElementById('sidebarOverlay').classList.add('hidden');
+            }
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const darkToggle = document.querySelector('[data-setting-key="dark_mode"]');
+            const languageSelect = document.querySelector('[data-setting-key="language"]');
+            applyDarkMode(darkToggle ? darkToggle.checked : false);
+            applyLanguage(languageSelect ? languageSelect.value : 'en');
+        });
+    </script>
+</body>
+
+</html>

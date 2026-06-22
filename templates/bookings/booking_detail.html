@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Booking #{{ booking.id }} | HouseAid</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .status-badge {
+            transition: all 0.3s ease;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 font-sans antialiased">
+    <div class="max-w-6xl mx-auto px-4 py-10">
+        <!-- Header -->
+        <div class="mb-8 flex items-center justify-between">
+            <div>
+                <a href="{% url 'bookings:list' %}" class="inline-flex items-center text-royal-600 hover:text-royal-700 font-semibold mb-4">
+                    <i class="fas fa-arrow-left mr-2"></i> Back to Bookings
+                </a>
+                <h1 class="text-3xl font-bold text-gray-900">Booking #{{ booking.id }}</h1>
+                <p class="text-gray-500 mt-2">{{ booking.service.title }}</p>
+            </div>
+        </div>
+
+        <!-- Main Content Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Booking Details - Left Side (2 columns) -->
+            <div class="lg:col-span-2 space-y-6">
+                <!-- Status Card -->
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-500 text-sm font-medium mb-1">Booking Status</p>
+                            <div class="flex items-center gap-3">
+                                {% if booking.status == 'completed' %}
+                                    <span class="px-4 py-2 bg-green-100 text-green-700 rounded-lg font-semibold text-sm flex items-center gap-2">
+                                        <i class="fas fa-check-circle"></i> {{ booking.get_status_display }}
+                                    </span>
+                                {% elif booking.status == 'cancelled' %}
+                                    <span class="px-4 py-2 bg-red-100 text-red-700 rounded-lg font-semibold text-sm flex items-center gap-2">
+                                        <i class="fas fa-times-circle"></i> {{ booking.get_status_display }}
+                                    </span>
+                                {% elif booking.status == 'confirmed' %}
+                                    <span class="px-4 py-2 bg-blue-100 text-blue-700 rounded-lg font-semibold text-sm flex items-center gap-2">
+                                        <i class="fas fa-check"></i> {{ booking.get_status_display }}
+                                    </span>
+                                {% else %}
+                                    <span class="px-4 py-2 bg-yellow-100 text-yellow-700 rounded-lg font-semibold text-sm flex items-center gap-2">
+                                        <i class="fas fa-clock"></i> {{ booking.get_status_display }}
+                                    </span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-gray-500 text-sm font-medium mb-1">Booking Date</p>
+                            <p class="text-lg font-semibold text-gray-900">{{ booking.created_at|date:"M d, Y" }}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Booking Details Card -->
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+                    <h2 class="text-xl font-bold text-gray-900 mb-6">Booking Details</h2>
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between pb-4 border-b border-gray-100">
+                            <div>
+                                <p class="text-gray-500 text-sm">Service</p>
+                                <p class="text-lg font-semibold text-gray-900">{{ booking.service.title }}</p>
+                            </div>
+                            <i class="fas fa-briefcase text-royal-600 text-2xl"></i>
+                        </div>
+
+                        <div class="flex items-center justify-between pb-4 border-b border-gray-100">
+                            <div>
+                                <p class="text-gray-500 text-sm">Scheduled Date & Time</p>
+                                <p class="text-lg font-semibold text-gray-900">{{ booking.booking_date|date:"M d, Y" }} at {{ booking.booking_time|time:"H:i" }}</p>
+                            </div>
+                            <i class="fas fa-calendar-alt text-royal-600 text-2xl"></i>
+                        </div>
+
+                        <div class="flex items-center justify-between pb-4 border-b border-gray-100">
+                            <div>
+                                <p class="text-gray-500 text-sm">Location</p>
+                                <p class="text-lg font-semibold text-gray-900">{{ booking.address }}</p>
+                            </div>
+                            <i class="fas fa-map-marker-alt text-royal-600 text-2xl"></i>
+                        </div>
+
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-gray-500 text-sm">Total Amount</p>
+                                <p class="text-2xl font-bold text-gray-900">₹{{ bill_summary.total|floatformat:2 }}</p>
+                            </div>
+                            <i class="fas fa-rupee-sign text-royal-600 text-2xl"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Provider Details Card -->
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+                    <h2 class="text-xl font-bold text-gray-900 mb-6">Service Provider</h2>
+                    <div class="flex items-center gap-4 mb-6">
+                        {% if booking.provider.avatar %}
+                        <img src="{{ booking.provider.avatar.url }}" alt="{{ booking.provider.business_name }}" 
+                            class="w-16 h-16 object-cover rounded-xl">
+                        {% else %}
+                        <div class="w-16 h-16 bg-royal-100 rounded-xl flex items-center justify-center">
+                            <i class="fas fa-user text-royal-600 text-2xl"></i>
+                        </div>
+                        {% endif %}
+                        <div>
+                            <h3 class="text-lg font-semibold text-gray-900">{{ booking.provider.business_name }}</h3>
+                            <p class="text-gray-500">{{ booking.provider.user.email }}</p>
+                            <div class="flex items-center gap-2 mt-1">
+                                <i class="fas fa-star text-yellow-400"></i>
+                                <span class="font-semibold text-gray-900">{{ booking.provider.rating }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="space-y-2 text-sm">
+                        <p class="text-gray-600"><span class="font-semibold text-gray-900">Phone:</span> {{ booking.provider.phone }}</p>
+                        <p class="text-gray-600"><span class="font-semibold text-gray-900">Email:</span> {{ booking.provider.user.email }}</p>
+                    </div>
+                </div>
+
+                <!-- Customer Details Card -->
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+                    <h2 class="text-xl font-bold text-gray-900 mb-6">Customer</h2>
+                    <div class="space-y-3">
+                        <p class="text-gray-600"><span class="font-semibold text-gray-900">Name:</span> {{ booking.customer.get_full_name }}</p>
+                        <p class="text-gray-600"><span class="font-semibold text-gray-900">Email:</span> {{ booking.customer.email }}</p>
+                        {% if booking.customer.profile.phone %}
+                        <p class="text-gray-600"><span class="font-semibold text-gray-900">Phone:</span> {{ booking.customer.profile.phone }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Sidebar - Actions Box -->
+            <div class="lg:col-span-1">
+                <!-- Navigation Box -->
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 sticky top-4">
+                    <h3 class="text-lg font-bold text-gray-900 mb-4">Quick Actions</h3>
+                    
+                    <div class="space-y-3 mb-6">
+                        <a href="{% url 'bookings:list' %}" 
+                            class="w-full flex items-center justify-center gap-2 px-4 py-3 bg-royal-600 text-white font-semibold rounded-xl hover:bg-royal-700 transition-colors">
+                            <i class="fas fa-list"></i> All Bookings
+                        </a>
+                        {% if can_pay_now %}
+                        <a href="{{ checkout_url }}"
+                            class="w-full flex items-center justify-center gap-2 px-4 py-3 bg-amber-500 text-white font-semibold rounded-xl hover:bg-amber-600 transition-colors">
+                            <i class="fas fa-credit-card"></i> Pay Now
+                        </a>
+                        {% endif %}
+                        {% if can_download_receipt %}
+                        <a href="{{ receipt_url }}"
+                            class="w-full flex items-center justify-center gap-2 px-4 py-3 bg-green-600 text-white font-semibold rounded-xl hover:bg-green-700 transition-colors">
+                            <i class="fas fa-download"></i> Download Receipt
+                        </a>
+                        {% else %}
+                        <div class="w-full px-4 py-3 bg-gray-50 text-gray-600 font-medium rounded-xl border border-gray-200 text-sm">
+                            Receipt will be available:
+                            {% if payment_method|lower == 'cash' %}after service completion (Cash on Service){% else %}after payment success{% endif %}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Status Timeline -->
+                    <div class="border-t border-gray-100 pt-6">
+                        <h4 class="font-semibold text-gray-900 mb-4">Timeline</h4>
+                        <div class="space-y-4">
+                            <div class="flex gap-3">
+                                <div class="flex flex-col items-center">
+                                    <div class="w-3 h-3 bg-green-500 rounded-full ring-4 ring-green-100"></div>
+                                    <div class="w-0.5 h-12 bg-gray-200 my-2"></div>
+                                </div>
+                                <div>
+                                    <p class="font-semibold text-gray-900 text-sm">Booking Created</p>
+                                    <p class="text-gray-500 text-xs">{{ booking.created_at|date:"M d, Y H:i" }}</p>
+                                </div>
+                            </div>
+
+                            {% if booking.status != 'pending' %}
+                            <div class="flex gap-3">
+                                <div class="flex flex-col items-center">
+                                    <div class="w-3 h-3 bg-green-500 rounded-full ring-4 ring-green-100"></div>
+                                    <div class="w-0.5 h-12 bg-gray-200 my-2"></div>
+                                </div>
+                                <div>
+                                    <p class="font-semibold text-gray-900 text-sm">{{ booking.get_status_display }}</p>
+                                    <p class="text-gray-500 text-xs">{{ booking.updated_at|date:"M d, Y H:i" }}</p>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Booking Statistics -->
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 mt-6">
+                    <h4 class="font-semibold text-gray-900 mb-4">Summary</h4>
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-600 text-sm">Service Amount</span>
+                            <span class="font-semibold text-gray-900">₹{{ bill_summary.service_amount|floatformat:2 }}</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-600 text-sm">Visit Charges</span>
+                            <span class="font-semibold text-gray-900">₹{{ bill_summary.visit_fee|floatformat:2 }}</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-600 text-sm">Subtotal</span>
+                            <span class="font-semibold text-gray-900">₹{{ bill_summary.subtotal|floatformat:2 }}</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-600 text-sm">GST ({{ bill_summary.gst_rate|floatformat:0 }}%)</span>
+                            <span class="font-semibold text-gray-900">₹{{ bill_summary.gst_amount|floatformat:2 }}</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-600 text-sm">Payment Method</span>
+                            <span class="font-semibold text-gray-900">{{ payment_method }}</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-600 text-sm">Payment Status</span>
+                            <span class="font-semibold text-gray-900">{{ payment_status }}</span>
+                        </div>
+                        <div class="border-t border-gray-100 pt-3">
+                            <div class="flex items-center justify-between">
+                                <span class="font-bold text-gray-900">Total</span>
+                                <span class="text-lg font-bold text-royal-600">₹{{ bill_summary.total|floatformat:2 }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Action Buttons (Mobile) -->
+    {% if booking.status == 'pending' %}
+    <div class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 p-4 lg:hidden">
+        <button class="w-full py-3 bg-red-50 text-red-600 font-semibold rounded-xl hover:bg-red-100 transition-colors">
+            Cancel Booking
+        </button>
+    </div>
+    {% endif %}
+
+    <script>
+        // Real-time updates could be added here
+        // Listen for booking status changes and update the page dynamically
+    </script>
+</body>
+
+</html>

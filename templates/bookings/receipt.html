@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HouseAid Receipt #{{ booking.id }}</title>
+    <style>
+        body { font-family: Arial, sans-serif; color: #1f2937; margin: 0; padding: 24px; }
+        .wrap { max-width: 760px; margin: 0 auto; border: 1px solid #e5e7eb; border-radius: 12px; padding: 24px; }
+        .row { display: flex; justify-content: space-between; margin: 8px 0; }
+        .muted { color: #6b7280; }
+        .title { font-size: 28px; margin: 0; }
+        .section { margin-top: 20px; padding-top: 14px; border-top: 1px solid #e5e7eb; }
+        .total { font-size: 22px; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <h1 class="title">{{ company_name }}</h1>
+        <p class="muted">Official Payment Receipt</p>
+
+        <div class="section">
+            <div class="row"><span class="muted">Receipt No.</span><strong>HA-RCP-{{ booking.id }}</strong></div>
+            <div class="row"><span class="muted">Booking ID</span><strong>#{{ booking.id }}</strong></div>
+            <div class="row"><span class="muted">Receipt Date</span><strong>{{ booking.updated_at|date:"M d, Y H:i" }}</strong></div>
+        </div>
+
+        <div class="section">
+            <div class="row"><span class="muted">Customer</span><strong>{{ booking.customer.get_full_name|default:booking.customer.username }}</strong></div>
+            <div class="row"><span class="muted">Provider</span><strong>{{ booking.provider.business_name|default:booking.provider.user.username }}</strong></div>
+            <div class="row"><span class="muted">Service</span><strong>{{ booking.service.title }}</strong></div>
+            <div class="row"><span class="muted">Service Date</span><strong>{{ booking.booking_date }} {{ booking.booking_time|time:"H:i" }}</strong></div>
+            <div class="row"><span class="muted">Address</span><strong>{{ booking.address }}</strong></div>
+        </div>
+
+        <div class="section">
+            <div class="row"><span class="muted">Service Amount</span><span>₹{{ service_amount|floatformat:2 }}</span></div>
+            <div class="row"><span class="muted">Visit Charges</span><span>₹{{ visit_fee|floatformat:2 }}</span></div>
+            <div class="row"><span class="muted">Subtotal</span><span>₹{{ subtotal|floatformat:2 }}</span></div>
+            <div class="row"><span class="muted">GST ({{ gst_rate|floatformat:0 }}%)</span><span>₹{{ gst_amount|floatformat:2 }}</span></div>
+            <div class="row total"><span>Total Paid</span><span>₹{{ total_amount|floatformat:2 }}</span></div>
+        </div>
+
+        <div class="section">
+            <div class="row"><span class="muted">Payment Method</span><strong>{{ payment_method }}</strong></div>
+            <div class="row"><span class="muted">Payment Status</span><strong>{{ payment_status }}</strong></div>
+            {% if paid_at %}
+            <div class="row"><span class="muted">Paid At</span><strong>{{ paid_at }}</strong></div>
+            {% endif %}
+        </div>
+    </div>
+</body>
+</html>

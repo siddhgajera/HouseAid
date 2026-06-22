@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checkout | HouseAid</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50">
+    <div class="max-w-3xl mx-auto px-4 py-10">
+        <a href="{% url 'bookings:detail' booking.id %}" class="text-blue-600 hover:text-blue-700 text-sm font-medium">← Back to Booking</a>
+        <h1 class="text-3xl font-bold text-gray-900 mt-3">Payment Checkout</h1>
+        <p class="text-gray-500 mt-1">Booking #{{ booking.id }} • {{ booking.service.title }}</p>
+
+        <div class="mt-6 bg-white rounded-2xl border border-gray-100 p-6">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4">Bill Details</h2>
+            <div class="space-y-2 text-sm">
+                <div class="flex justify-between"><span class="text-gray-600">Service Amount</span><span class="font-medium">₹{{ service_amount|floatformat:2 }}</span></div>
+                <div class="flex justify-between"><span class="text-gray-600">Visit Charges</span><span class="font-medium">₹{{ visit_fee|floatformat:2 }}</span></div>
+                <div class="flex justify-between"><span class="text-gray-600">Subtotal</span><span class="font-medium">₹{{ subtotal|floatformat:2 }}</span></div>
+                <div class="flex justify-between"><span class="text-gray-600">GST ({{ gst_rate|floatformat:0 }}%)</span><span class="font-medium">₹{{ gst_amount|floatformat:2 }}</span></div>
+                <div class="pt-2 mt-2 border-t border-gray-200 flex justify-between text-lg font-bold"><span>Total</span><span>₹{{ total_amount|floatformat:2 }}</span></div>
+            </div>
+            <p class="text-xs text-gray-500 mt-3">Payment Method: {{ payment_method }}</p>
+
+            <form method="post" action="{% url 'payments:process' %}" class="mt-6">
+                {% csrf_token %}
+                <input type="hidden" name="booking_id" value="{{ booking.id }}">
+                <button type="submit" class="w-full sm:w-auto px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-semibold">
+                    Pay Now
+                </button>
+            </form>
+        </div>
+    </div>
+</body>
+</html>
