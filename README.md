@@ -6,7 +6,7 @@ A comprehensive Progressive Web Application (PWA) connecting household service s
 
 - **Frontend**: HTML5, TailwindCSS, HTMX, Minimal JavaScript
 - **Backend**: Django 5.0 (Python)
-- **Database**: MySQL
+- **Database**: Supabase (PostgreSQL)
 - **Real-time**: Django Channels, Redis
 - **Payment**: Razorpay, Stripe
 - **Notifications**: Twilio (SMS), Email
@@ -40,7 +40,7 @@ A comprehensive Progressive Web Application (PWA) connecting household service s
 
 ### Prerequisites
 - Python 3.11+
-- MySQL 8.0+
+- Supabase Account (PostgreSQL Database)
 - Redis Server
 - Node.js (for TailwindCSS compilation)
 
@@ -72,10 +72,8 @@ copy .env.example .env
 # Edit .env with your configuration
 ```
 
-5. **Setup MySQL database**
-```sql
-CREATE DATABASE houseaid_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-```
+5. **Setup Database (Supabase)**
+Create a database in your Supabase project, then add your `DATABASE_URL` (or PostgreSQL connection details) to the `.env` file.
 
 6. **Run migrations**
 ```bash
